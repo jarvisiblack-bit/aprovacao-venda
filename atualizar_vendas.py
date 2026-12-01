@@ -100,6 +100,7 @@ def gravar(D,usuarios,it=250000):
 def main():
     usuarios=json.loads(os.environ['USUARIOS_JSON']); url=os.environ['PLANILHA_URL'].strip()
     D=abrir_atual(usuarios); ym,novo=ler_planilha(baixar(url))
+    if ym in D.get('fechados',[]): print(f'{ym}: mês fechado manualmente, não altero.'); return
     antigo=D['meses'].get(ym)
     if antigo==novo: print(f'{ym}: sem mudanças.'); return
     A=collections.Counter(map(tuple,antigo['vendas'])) if antigo else collections.Counter()
