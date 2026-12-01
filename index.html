@@ -109,7 +109,10 @@
   .btn,.seg button,.yn button{min-height:42px}
   main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
   @media(max-width:520px){.brand small{display:none}#quem{font-size:12px}.brand{font-size:18px}.card{padding:16px;border-radius:18px}.status .big{font-size:24px}}
-  @media(min-width:900px){.kid4{grid-template-columns:repeat(4,1fr)!important}.lojas{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:900px){.kid4{grid-template-columns:repeat(4,1fr)!important}.lojas{grid-template-columns:repeat(3,1fr)}.gmini{grid-template-columns:repeat(4,1fr)!important}}
+  @media(max-width:899px){.lojas{grid-template-columns:1fr}}
+  /* iPhone Duo: tela externa (~466pt) e interna aberta (~626pt) */
+  @media(min-width:600px) and (max-width:899px) and (orientation:portrait){header,main,.tabs,.banner{max-width:760px}.card{padding:20px}}
   @media(min-width:1100px){header,main,.tabs,.banner{max-width:1240px}body{font-size:16px}.card{padding:22px}.status .big{font-size:32px}.brand{font-size:22px}}
 </style>
 </head>
@@ -318,7 +321,9 @@ const BIO={
   get(){try{return JSON.parse(localStorage.getItem('ib_bio')||'null')}catch(e){return null}},
   set(v){try{v?localStorage.setItem('ib_bio',JSON.stringify(v)):localStorage.removeItem('ib_bio')}catch(e){}},
   async ok(){try{return !!(window.PublicKeyCredential&&navigator.credentials&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}},
-  nome(){return /iPhone|iPad/.test(navigator.userAgent)?'Face ID':/Macintosh/.test(navigator.userAgent)?'Touch ID':'biometria'},
+  nome(){const ua=navigator.userAgent,a=Math.min(screen.width,screen.height),z=Math.max(screen.width,screen.height);
+    if(/iPhone/.test(ua))return (z<=680||(a>=460&&a<=640))?'Touch ID':'Face ID';  // Touch ID: iPhone SE e iPhone Duo (telas externa e interna)
+    return /iPad|Macintosh/.test(ua)?'Touch ID':'biometria'},
   async chave(prf){const k=await crypto.subtle.importKey('raw',prf,'HKDF',false,['deriveKey']);
     return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(16),info:new TextEncoder().encode('iblack-bio')},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])},
   async confirmar(b){const o={challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:BIO.u8(b.id)}],userVerification:'required',timeout:60000};
@@ -701,7 +706,7 @@ function vRender(){
   const grupo=`<div style="grid-column:1/-1;background:${GRD(gq,gR,zG)};border-radius:22px;padding:18px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25)">
      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-size:30px;line-height:1">🏢</div><div style="font-size:15px;font-weight:800;margin-top:6px">Grupo IBLACK · 3 lojas</div><div style="font-size:13px;opacity:.92">${gFr}</div></div><div style="font-size:clamp(30px,9vw,44px);font-weight:900;line-height:1">${pct(gq*100)}</div></div>
      ${bW(gq,gR)}<div style="font-size:12.5px;opacity:.92">ideal hoje ${pct(gR*100)}${GL.some(c=>c.ant)?` · mês passado até o dia ${B.H-1}: ${r0(gA)} (${gA?((gVA/gA-1)>=0?'+':'')+pct((gVA/gA-1)*100):'—'})`:''}</div>
-     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,40%),1fr));gap:8px;margin-top:12px">${mini('💰 Vendido',r0(gV))}${mini('🎯 Meta',r0(gM))}${mini(B.fechado?'⏳ Faltou':'⏳ Falta',r0(Math.max(gM-gV,0)))}${mini(B.fechado?'🏁 Fechou em':'📈 Projeção',r0(gP),`${gM?pct(gP/gM*100):'—'} da meta`)}</div></div>`;
+     <div class="gmini" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px">${mini('💰 Vendido',r0(gV))}${mini('🎯 Meta',r0(gM))}${mini(B.fechado?'⏳ Faltou':'⏳ Falta',r0(Math.max(gM-gV,0)))}${mini(B.fechado?'🏁 Fechou em':'📈 Projeção',r0(gP),`${gM?pct(gP/gM*100):'—'} da meta`)}</div></div>`;
   const icL={Matriz:'🏬',Akash:'🛍️','Catuaí':'🏪'};
   $('vLojas').innerHTML=ehVend?'':grupo+['Matriz','Akash','Catuaí'].map(l=>{const L=B.lojas[l],c=vCalc(B,L,x=>x.l===l),z=!B.fechado&&c.vendT===0;
     return `<div style="background:${GRD(c.pct,c.ritmo,z)};border-radius:22px;padding:16px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;flex-direction:column">
