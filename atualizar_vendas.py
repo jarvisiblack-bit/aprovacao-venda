@@ -9,7 +9,8 @@ from cryptography.hazmat.primitives import hashes
 
 ARQ='vendas.json'
 MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']
-FIX={'Thayson lourenço':'Thayson Lourenço'}
+FIX={'Thayson lourenço':'Thayson Lourenço','Melyna Umada':'Melyna Mayumi'}
+LOJA={'matriz':'Matriz','akash':'Akash','catuai':'Catuaí','catuaí':'Catuaí'}
 TIPO={'Produtos':'P','Celulares':'C','Assistência Técnica':'A'}
 b64=lambda x:base64.b64encode(x).decode(); d64=base64.b64decode
 def kdf(salt,it,user,senha): return PBKDF2HMAC(algorithm=hashes.SHA256(),length=32,salt=salt,iterations=it).derive((user+'\n'+senha).encode())
@@ -70,7 +71,7 @@ def ler_planilha(raw):
         try: dia=int(float(str(r[0]).strip()))
         except ValueError: dia=None
         if vl is None or dia is None: print('AVISO linha ignorada (valor ou dia ilegível):',r); continue
-        vendas.append([f"{dia:02d}",str(r[3]).strip(),TIPO[r[4]],fix(r[5]),round(vl,2),num_ped(r[6])])
+        loja=str(r[3]).strip(); vendas.append([f"{dia:02d}",LOJA.get(loja.lower(),loja),TIPO[r[4]],fix(r[5]),round(vl,2),num_ped(r[6])])
     desc={v[3] for v in vendas}-{m[0] for m in metas}
     if desc: print('AVISO vendedores sem meta:',desc)
     return ym,{'metas':metas,'vendas':vendas}
