@@ -254,10 +254,14 @@ let EXEMPLO = [];
   <section class="card full"><h2 id="vNomeT">Vendedor</h2><div id="vEscolha"></div><div id="vDet"></div></section>
 </main>
 <p class="foot" id="foot"></p>
-<div class="lock hide" id="lock"><form id="lockForm"><h3>IBLACK</h3><p>Entre com seu usuário e senha.</p>
+<div class="lock hide" id="lock"><form id="lockForm"><h3>IBLACK</h3><p id="lockTxt">Entre com seu usuário e senha.</p>
+<button type="button" class="btn hide" id="lockBio" style="width:100%;margin-bottom:14px;padding:14px;font-size:16px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff">🔒 Entrar com Face ID</button>
 <input id="lockUser" autocomplete="username" autocapitalize="none" placeholder="Usuário" style="margin-bottom:8px">
 <input type="password" id="lockPw" autocomplete="current-password" placeholder="Senha"><div class="err" id="lockErr"></div>
 <button class="btn" style="width:100%;margin-top:6px">Entrar</button></form></div>
+<div class="lock hide" id="bioOf"><form onsubmit="return false"><div style="font-size:40px;line-height:1;margin-bottom:10px">🔐</div><h3 id="bioTit" style="letter-spacing:0">Ativar Face ID?</h3><p id="bioTxt"></p>
+<button type="button" class="btn" id="bioSim" style="width:100%;padding:14px;font-size:16px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff">Ativar</button>
+<button type="button" class="btn ghost" id="bioNao" style="width:100%;margin-top:8px">Agora não</button><div class="err" id="bioErr"></div></form></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -307,34 +311,100 @@ function pedirLogin(erro){
     $('lockForm').onsubmit=e=>{e.preventDefault();$('lock').classList.add('hide');res([$('lockUser').value,$('lockPw').value])};
   });
 }
+/* ---------- Face ID / Touch ID (chave de acesso guardada no próprio aparelho) ---------- */
+const BIO={
+  b64:u=>btoa(String.fromCharCode(...new Uint8Array(u))),
+  u8:s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),
+  get(){try{return JSON.parse(localStorage.getItem('ib_bio')||'null')}catch(e){return null}},
+  set(v){try{v?localStorage.setItem('ib_bio',JSON.stringify(v)):localStorage.removeItem('ib_bio')}catch(e){}},
+  async ok(){try{return !!(window.PublicKeyCredential&&navigator.credentials&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}},
+  nome(){return /iPhone|iPad/.test(navigator.userAgent)?'Face ID':/Macintosh/.test(navigator.userAgent)?'Touch ID':'biometria'},
+  async chave(prf){const k=await crypto.subtle.importKey('raw',prf,'HKDF',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(16),info:new TextEncoder().encode('iblack-bio')},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])},
+  async confirmar(b){const o={challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:BIO.u8(b.id)}],userVerification:'required',timeout:60000};
+    if(b.salt)o.extensions={prf:{eval:{first:BIO.u8(b.salt)}}};
+    const a=await navigator.credentials.get({publicKey:o}); if(!a)throw new Error('cancelado');
+    const r=a.getClientExtensionResults?a.getClientExtensionResults():{}; return (r.prf&&r.prf.results&&r.prf.results.first)||null},
+  async abrir(){const b=BIO.get(); if(!b)return null; const prf=await BIO.confirmar(b);
+    if(b.modo==='prf'){if(!prf)throw new Error('sem prf');const k=await BIO.chave(prf);
+      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:BIO.u8(b.iv)},k,BIO.u8(b.ct))))}
+    try{return JSON.parse(localStorage.getItem('ib_login')||'null')}catch(e){return null}},
+  async ativar(cred,nome){const salt=crypto.getRandomValues(new Uint8Array(32));
+    const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'IBLACK'},
+      user:{id:crypto.getRandomValues(new Uint8Array(16)),name:cred[0],displayName:nome||cred[0]},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,
+      extensions:{prf:{eval:{first:salt}}}}});
+    if(!c)throw new Error('cancelado');
+    const ext=c.getClientExtensionResults?c.getClientExtensionResults():{}, b={id:BIO.b64(c.rawId),u:cred[0],salt:BIO.b64(salt)};
+    let prf=ext.prf&&ext.prf.results&&ext.prf.results.first;
+    if(!prf&&ext.prf&&ext.prf.enabled){try{prf=await BIO.confirmar(b)}catch(e){prf=null}}
+    if(prf){b.modo='prf';const k=await BIO.chave(prf),iv=crypto.getRandomValues(new Uint8Array(12));b.iv=BIO.b64(iv);
+      b.ct=BIO.b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(cred))));
+      BIO.set(b);try{localStorage.removeItem('ib_login')}catch(e){}}
+    else{delete b.salt;b.modo='trava';BIO.set(b);try{localStorage.setItem('ib_login',JSON.stringify(cred))}catch(e){}}
+  }
+};
+function pedirBio(){const b=BIO.get();
+  return new Promise(res=>{let fim=false;const ok=c=>{if(fim)return;fim=true;$('lockBio').classList.add('hide');$('lock').classList.add('hide');res(c)};
+    $('lock').classList.remove('hide');$('lockErr').textContent='';$('lockUser').value=b.u||'';$('lockPw').value='';
+    $('lockTxt').textContent=`Toque no botão para entrar com ${BIO.nome()}, ou use sua senha.`;
+    const bt=$('lockBio');bt.classList.remove('hide');bt.textContent=`🔒 Entrar com ${BIO.nome()}`;
+    const tentar=async()=>{try{const c=await BIO.abrir();if(c)ok(c);else{BIO.set(null);ok(null)}}
+      catch(e){$('lockErr').textContent=`Não deu certo com ${BIO.nome()}. Toque de novo ou entre com a senha.`}};
+    bt.onclick=tentar;
+    $('lockForm').onsubmit=e=>{e.preventDefault();ok([$('lockUser').value,$('lockPw').value,'senha'])};
+    tentar();
+  });
+}
+async function lembrar(cred,nome,viaBio){
+  const b=BIO.get();
+  if(b&&b.u!==cred[0]){BIO.set(null)}
+  if(viaBio)return;
+  const b2=BIO.get();
+  if(b2&&b2.modo==='prf'){try{localStorage.removeItem('ib_login')}catch(e){};return}
+  try{localStorage.setItem('ib_login',JSON.stringify(cred.slice(0,2)))}catch(e){}
+  if(b2)return;
+  let nao=null;try{nao=localStorage.getItem('ib_bio_nao')}catch(e){}
+  if(nao===cred[0]||!(await BIO.ok()))return;
+  const N=BIO.nome();$('bioTit').textContent=`Ativar ${N}?`;
+  $('bioTxt').textContent=`Da próxima vez você entra só com ${N}, sem digitar a senha. Sem o seu ${N}, ninguém abre a plataforma neste aparelho.`;
+  $('bioSim').textContent=`Ativar ${N}`;$('bioErr').textContent='';$('bioOf').classList.remove('hide');
+  $('bioSim').onclick=async()=>{try{await BIO.ativar(cred.slice(0,2),nome);$('bioOf').classList.add('hide');aviso2(`${N} ativado ✅`)}
+    catch(e){$('bioErr').textContent=`Não foi possível ativar agora. Você pode tentar de novo mais tarde.`}};
+  $('bioNao').onclick=()=>{try{localStorage.setItem('ib_bio_nao',cred[0])}catch(e){};$('bioOf').classList.add('hide')};
+}
+function aviso2(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16a34a;color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;z-index:20;box-shadow:0 6px 18px rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 let sessao=null;
 async function carregar(){
   let blob;
   try{const r=await fetch(CONFIG.dados+'?t='+Date.now());if(!r.ok)throw 0;blob=await r.json()}
   catch(e){aviso('Não consegui carregar a tabela de aparelhos. Avise a diretoria.');return}
   let vblob=null;try{const r=await fetch(CONFIG.vendas+'?t='+Date.now());if(r.ok)vblob=await r.json()}catch(e){}
-  let salvo=null;try{salvo=JSON.parse(localStorage.getItem('ib_login')||'null')}catch(e){}
+  let salvo=null,viaBio=false;
+  if(BIO.get()){salvo=await pedirBio();viaBio=!!salvo&&salvo[2]!=='senha';if(salvo&&salvo[2]==='senha')salvo=salvo.slice(0,2)}
+  else{try{salvo=JSON.parse(localStorage.getItem('ib_login')||'null')}catch(e){}}
   for(let tent=0;tent<20;tent++){
-    let cred=salvo; salvo=null;
+    let cred=salvo,bioAgora=viaBio&&tent===0; salvo=null;
     if(!cred) cred=await pedirLogin(tent?'Usuário ou senha incorretos.':'');
     let v=null; if(vblob){try{v=await entrar(vblob,cred[0],cred[1])}catch(e){}}
     if(v){VENDAS=v.dados;vAcesso=v.acesso;$('tabD').classList.remove('hide')}
     if(v&&v.acesso.perfil==='vendedor'){
-      try{localStorage.setItem('ib_login',JSON.stringify(cred))}catch(e){}
+      lembrar(cred,v.acesso.nome,bioAgora);
       sessao=v.acesso;$('quem').textContent=v.acesso.nome;$('btnSair').classList.remove('hide');
       ['tabA','tabB','tabC'].forEach(t=>$(t).classList.add('hide'));aba('D');return}
     try{const {acesso,dados}=await entrar(blob,cred[0],cred[1]);
-      try{localStorage.setItem('ib_login',JSON.stringify(cred))}catch(e){}
+      lembrar(cred,acesso.nome,bioAgora);
       sessao=acesso;EXEMPLO=dados.novos;USADOS=dados.usados;lista=EXEMPLO.slice();
       $('quem').textContent=acesso.nome;$('btnSair').classList.remove('hide');
       if(acesso.perfil==='diretoria'){diretoria=true;$('dir').classList.remove('hide');$('tabC').classList.remove('hide')}
       if(acesso.perfil==='estoque'){document.querySelector('.tabs').classList.add('hide');aba('B')}
       if(dados.atualizado)$('foot').textContent='Tabela atualizada em '+dados.atualizado.split('-').reverse().join('/');
       return}
-    catch(e){try{localStorage.removeItem('ib_login')}catch(_){}}
+    catch(e){try{localStorage.removeItem('ib_login')}catch(_){};if(bioAgora)BIO.set(null)}
   }
 }
-function sair(){try{localStorage.removeItem('ib_login')}catch(e){};location.reload()}
+function sair(){try{localStorage.removeItem('ib_login');localStorage.removeItem('ib_bio')}catch(e){};location.reload()}
 function aviso(t){$('banner').classList.remove('hide');$('bannerTxt').textContent=t}
 
 /* ---------- cálculo: novo e usado avaliados separadamente ---------- */
