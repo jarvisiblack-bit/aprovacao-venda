@@ -2,7 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IBLACK">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>IBLACK · Aprovação de Venda</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -89,6 +97,19 @@
   .lista .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
   .lista .opts button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 10px;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
   .lista .opts button.on{background:#fff;color:#000;border-color:#fff}
+  /* ---- app no iPhone (tela inicial) e telas grandes ---- */
+  html{-webkit-text-size-adjust:100%}
+  body{-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+  body:before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:8}
+  header{padding-top:max(22px,calc(env(safe-area-inset-top) + 12px));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .tabs{position:sticky;top:env(safe-area-inset-top);z-index:7;background:rgba(10,10,11,.88);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-top:8px;padding-bottom:10px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;min-height:42px}
+  .btn,.seg button,.yn button{min-height:42px}
+  main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  @media(max-width:520px){.brand small{display:none}#quem{font-size:12px}.brand{font-size:18px}.card{padding:16px;border-radius:18px}.status .big{font-size:24px}}
+  @media(min-width:900px){.kid4{grid-template-columns:repeat(4,1fr)!important}}
+  @media(min-width:1100px){header,main,.tabs,.banner{max-width:1240px}body{font-size:16px}.card{padding:22px}.status .big{font-size:32px}.brand{font-size:22px}}
 </style>
 </head>
 <body>
@@ -551,7 +572,7 @@ function semanal(B,P,c,ehVend){
       <div style="font-size:34px;line-height:1">${ic}</div><div><div style="font-size:14px;font-weight:700;opacity:.92;margin-top:6px">${tit}</div>
       <div style="font-size:clamp(20px,5.8vw,28px);font-weight:900;line-height:1.1;margin-top:4px;white-space:nowrap">${val}</div>${sub?`<div style="font-size:13px;opacity:.9;margin-top:4px">${sub}</div>`:''}${extra||''}</div></div>`;
     const barra=(q)=>`<div style="height:10px;background:rgba(255,255,255,.3);border-radius:99px;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(q,1)*100}%;background:#fff;border-radius:99px"></i></div>`;
-    let k=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">`;
+    let k=`<div class="kid4" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">`;
     k+=Q('linear-gradient(135deg,#2563eb,#1d4ed8)','💰','Já vendi no mês',r0(c.vendT),`📱 ${r0(c.vend.C)} · 🎧 ${r0(c.vend.P)}`);
     k+=Q('linear-gradient(135deg,#7c3aed,#6d28d9)','🎯',`Minha meta da semana`,r0(S.meta),`${S.ai} a ${S.af}/${mm} · já fiz ${r0(S.vend)}`,barra(S.q));
     k+=Q(`linear-gradient(135deg,${corSem},${corSem}cc)`,falta?'⏳':'✅',falta?'Falta pra semana':'Semana batida!',falta?r0(falta):'BATI! 🎉',falta&&resta?`${r0(falta/resta)} por dia`:'');
