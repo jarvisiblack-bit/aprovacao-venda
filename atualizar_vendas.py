@@ -57,8 +57,11 @@ def ler_planilha(raw):
     wb=openpyxl.load_workbook(io.BytesIO(raw),data_only=True)
     rows=[r for r in list(wb['Alimentação Receitas'].iter_rows(values_only=True))[1:] if r and any(r)]
     mm=collections.Counter((str(r[1]).strip().lower(),int(r[2])) for r in rows if r[0] and r[1] and r[2] and r[7]).most_common(1)
-    if not mm: print('planilha ainda sem vendas lançadas; nada a fazer.'); return None,None
-    (mes,ano),_=mm[0]; ym=f'{ano}-{MESES.index(mes)+1:02d}'
+    if mm: (mes,ano),_=mm[0]
+    else:                                   # mês novo ainda sem vendas: publica só as metas do mês atual
+        hoje=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3)))
+        mes,ano=MESES[hoje.month-1],hoje.year; print('planilha ainda sem vendas; publicando as metas de',mes,ano)
+    ym=f'{ano}-{MESES.index(mes)+1:02d}'
     ws=wb['Base']; metas=[]
     for loja,hr in [('Matriz',17),('Akash',27),('Catuaí',37)]:
         for col in range(12,35,3):
