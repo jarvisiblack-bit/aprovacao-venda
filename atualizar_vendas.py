@@ -44,6 +44,11 @@ def baixar(url):
         try:
             _,r=get(u)
             if r[:2]==b'PK': print('planilha baixada'); return r
+            try:
+                b=base64.b64decode(r.strip(),validate=True)
+                if b[:2]==b'PK': print('planilha baixada (script do Google)'); return b
+            except Exception: pass
+            if r[:5]==b'ERRO:': print(r[:200].decode(errors='replace'))
             print('link não devolveu Excel:',u[:90])
         except Exception as e: print('falhou',u[:90],e)
     sys.exit('ERRO: não consegui baixar a planilha. Confira o link de compartilhamento (qualquer pessoa com o link pode ver).')
@@ -52,7 +57,7 @@ def ler_planilha(raw):
     wb=openpyxl.load_workbook(io.BytesIO(raw),data_only=True)
     rows=[r for r in list(wb['Alimentação Receitas'].iter_rows(values_only=True))[1:] if r and any(r)]
     mm=collections.Counter((str(r[1]).strip().lower(),int(r[2])) for r in rows if r[0] and r[1] and r[2] and r[7]).most_common(1)
-    if not mm: sys.exit('ERRO: planilha sem vendas com mês/ano.')
+    if not mm: print('planilha ainda sem vendas lançadas; nada a fazer.'); return None,None
     (mes,ano),_=mm[0]; ym=f'{ano}-{MESES.index(mes)+1:02d}'
     ws=wb['Base']; metas=[]
     for loja,hr in [('Matriz',17),('Akash',27),('Catuaí',37)]:
@@ -100,6 +105,7 @@ def gravar(D,usuarios,it=250000):
 def main():
     usuarios=json.loads(os.environ['USUARIOS_JSON']); url=os.environ['PLANILHA_URL'].strip()
     D=abrir_atual(usuarios); ym,novo=ler_planilha(baixar(url))
+    if not ym: return
     if ym in D.get('fechados',[]): print(f'{ym}: mês fechado manualmente, não altero.'); return
     antigo=D['meses'].get(ym)
     if antigo==novo: print(f'{ym}: sem mudanças.'); return
