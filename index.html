@@ -511,7 +511,7 @@ function initUsados(){
     calc()};
 }
 function seg(){
-  const o=[['avista','À vista'],['x12','12x'],['x18','18x']];
+  const o=[['avista','À vista'],['x12','12x'],['x18','21x']];   // x18 guarda o preço total em 21x (Apple Week)
   $('seg').innerHTML=o.map(([v,t])=>`<button data-v="${v}" class="${v===pag?'on':''}">${t}</button>`).join('');
   $('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{pag=b.dataset.v;seg();precoOficial();calc()});
 }
