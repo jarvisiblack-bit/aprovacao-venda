@@ -126,7 +126,7 @@ const CONFIG = {
   vendas: "vendas.json",                    // relatório de vendas (criptografado, chave própria)                      // arquivo criptografado gerado a partir do Notion
   taxas: { avista: 0, x10: 10, x12: 12, x18: 15 },   // % da maquininha sobre o valor passado no cartão
   comissao: 0.5,                             // % sobre o preço de venda
-  margemMinima: 15,
+  margemMinima: 14.5,                        // piso de margem: 14,5%
   descontoMaxSobre12x: 12,                   // % máximo de desconto, sempre calculado sobre o preço oficial em 12x                          // % de lucro mínimo — vale para o novo e para o usado, cada um sozinho
   custoCaboUsado: 100,                       // cabo IBLACK novo entregue de brinde em todo seminovo vendido
   taxaRevendaUsado: 0,                       // seminovo: parcelado é repassado ao cliente (12x = à vista + 12%)
@@ -187,6 +187,25 @@ let EXEMPLO = [];
     <h2>Resposta</h2>
     <div class="status" id="status"><div class="lbl">Aguardando</div><div class="big">—</div><div class="sub">Escolha o aparelho e o valor</div></div>
     <div class="faixas" id="faixas"></div>
+  </section>
+
+  <section class="card full" id="opCard">
+    <h2>Calculadora da operação · troca compensada</h2>
+    <div class="hint" style="margin-top:-4px;margin-bottom:10px">Preencha como o cliente vê a proposta. A calculadora mostra a mesma operação com o usado pelo teto da tabela e diz se a venda pode ser aprovada.</div>
+    <div class="field"><label>Aparelho novo</label><select id="opAp"></select></div>
+    <div class="row">
+      <div class="field"><label>Valor do novo para o cliente (R$)</label><input type="number" step="0.01" id="opP" inputmode="decimal" placeholder="ex.: 12000"></div>
+      <div class="field"><label>Valor dado no usado (R$)</label><input type="number" step="0.01" id="opT" inputmode="decimal" placeholder="ex.: 7000"></div>
+    </div>
+    <label>Pagamento</label>
+    <div class="seg" id="opSeg"></div>
+    <div class="field"><label>Modelo do usado</label><select id="opU"></select></div>
+    <div class="row">
+      <div class="field"><label>Teto do usado (R$)</label><input type="number" step="0.01" id="opTeto" inputmode="decimal"><div class="hint">vem da tabela de compra; pode ajustar</div></div>
+      <div class="field"><label>Revenda à vista prevista (R$)</label><input type="number" step="0.01" id="opR" inputmode="decimal"></div>
+    </div>
+    <div class="status" id="opStatus"><div class="lbl">Aguardando</div><div class="big">—</div><div class="sub">Escolha o aparelho, o valor e o usado</div></div>
+    <div class="faixas" id="opRes"></div>
   </section>
 
   <section class="card full hide" id="dir">
@@ -902,6 +921,50 @@ function initSemi(){
   initPrec();
 }
 
+/* ---------- calculadora da operação (troca compensada) ---------- */
+let opPag='avista';
+function opSeg(){const o=[['avista','À vista'],['x12','12x'],['x18','21x']];
+  $('opSeg').innerHTML=o.map(([v,t])=>`<button data-v="${v}" class="${v===opPag?'on':''}">${t}</button>`).join('');
+  $('opSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{opPag=b.dataset.v;opSeg();opCalc()});}
+function opCalc(){
+  const it=lista[$('opAp').value], P=num('opP'), T=num('opT'), Tr=num('opTeto'), R=num('opR');
+  const st=$('opStatus'), out=$('opRes'); out.innerHTML='';
+  if(!it||!P){st.className='status';st.innerHTML='<div class="lbl">Aguardando</div><div class="big">—</div><div class="sub">Escolha o aparelho e digite o valor do novo</div>';return}
+  const [nome,custo,precos]=it, tab=precos[opPag]||0, m=CONFIG.margemMinima/100, c=CONFIG.comissao/100, f=taxa(opPag);
+  if(!custo){st.className='status s-warn';st.innerHTML='<div class="lbl">Sob encomenda</div><div class="big">Fale com a diretoria</div><div class="sub">Esse aparelho ainda não tem custo cadastrado.</div>';return}
+  const temU=T>0, ref=temU?(Tr||T):0, sobre=temU?T-ref:0;     // quanto o usado foi pago acima do teto
+  const Preal=P-sobre, noCartao=Math.max(P-T,0);                // mesma operação, com o usado pelo teto
+  const lucroN=Preal-custo-c*Preal-f*noCartao, margN=Preal?lucroN/Preal*100:0;
+  const pMin=(custo-f*ref)/(1-c-f-m);                           // menor preço real com a margem mínima
+  const teto12=precos.x12?precos.x12*(1-CONFIG.descontoMaxSobre12x/100):0;
+  const piso=Math.max(pMin,teto12), minimo=tab?Math.min(tab,piso):piso;
+  const ok=Preal>=minimo-0.005;
+  const kSel=(CONFIG.selic/100)*CONFIG.diasPadraoUsado/365;
+  const lucroU=temU&&R?R-T-c*R-T*kSel-CONFIG.custoCaboUsado:0;
+  const lucroUref=temU&&R?R-ref-c*R-ref*kSel-CONFIG.custoCaboUsado:0;
+  const lucroTot=(P-custo-c*P-f*noCartao)+lucroU;
+  const curto=nome.replace(/ (Azul|Branco|Lavanda|Preto|Salvia|Bordô|BORDO|Glacial|Prateado|Céu).*$/,'');
+  st.className='status '+(ok?'s-ok':'s-bad');
+  st.innerHTML=`<div class="lbl">${ok?'Pode fechar':'Não pode fechar assim'}</div><div class="big">${ok?'Venda aprovada':'Abaixo do mínimo'}</div><div class="sub">${temU&&sobre>0.5?`O usado foi pago ${brl(sobre)} acima do teto, então na prática o ${curto} sai por ${brl(Preal)}. `:temU&&sobre<-0.5?`O usado foi pago ${brl(-sobre)} abaixo do teto: isso vira margem a mais no novo. `:''}${ok?(tab&&Preal>=tab-0.005?'Igual ou acima do preço oficial.':`Margem real do novo: ${pct(margN)}.`):`Mínimo real para o novo: <b>${brl(minimo)}</b>.`}</div>`;
+  const fx=(k,t,v,s)=>`<div class="fx ${k}"><span>${t}<small>${s}</small></span><b>${v}</b></div>`;
+  let h=fx('ok','Como o cliente vê',brl(P),temU?`novo ${brl(P)} − usado ${brl(T)} = cliente paga ${brl(P-T)}`:`cliente paga ${brl(P)}`);
+  if(temU) h+=fx(ok?'ok':'bad','Visão real (usado pelo teto)',brl(Preal),`novo ${brl(Preal)} − usado ${brl(ref)} = cliente paga ${brl(Preal-ref)} · o mesmo valor no caixa`);
+  h+=fx(ok?'ok':'bad','Margem real do novo',pct(margN),`mínimo ${String(CONFIG.margemMinima).replace('.',',')}% · menor preço real permitido ${brl(minimo)}${tab?' · oficial '+brl(tab):''}`);
+  if(!ok){const falta=minimo-Preal;
+    h+=fx('warn','Para aprovar faltam',brl(falta),temU?`subir o novo para ${brl(P+falta)} ou baixar o usado para ${brl(T-falta)}`:`vender por no mínimo ${brl(minimo)}`)}
+  if(temU&&R) h+=fx(lucroU>=0?'ok':'bad','Lucro na revenda do usado',brl(lucroU),`revenda ${brl(R)} · pago ${brl(T)} · ${CONFIG.diasPadraoUsado} dias parado e cabo de brinde${sobre>0.5?` · pelo teto seria ${brl(lucroUref)}`:''}`);
+  if(diretoria) h+=fx(lucroTot>=0?'ok':'bad','Lucro total da operação',brl(lucroTot),'novo + usado, como foi negociado');
+  h+=`<div class="hint">Regra: pagar acima do teto no usado só é aprovado se o novo subir na mesma medida. Margem mínima de ${String(CONFIG.margemMinima).replace('.',',')}%; o preço oficial é sempre aprovado.</div>`;
+  out.innerHTML=h;
+}
+function initCalcOp(){
+  $('opAp').innerHTML=$('aparelho').innerHTML;$('opAp').value=$('aparelho').value;
+  $('opU').innerHTML='<option value="">Outro modelo (digitar teto e revenda)</option>'+USADOS.map((u,i)=>`<option value="${i}">${u.m} ${u.c}</option>`).join('');
+  $('opU').onchange=()=>{const u=USADOS[$('opU').value];if(u){$('opTeto').value=u.teto;$('opR').value=u.rev}opCalc()};
+  $('opAp').onchange=opCalc;['opP','opT','opTeto','opR'].forEach(i=>$(i).addEventListener('input',opCalc));
+  opSeg();picker('opU');opCalc();
+}
+
 (async()=>{
   await carregar();
   const grupos={};lista.forEach((x,i)=>{(grupos[x[3]||'Produtos']=grupos[x[3]||'Produtos']||[]).push(`<option value="${i}">${x[0]}${x[1]?'':' · sob encomenda'}</option>`)});
@@ -911,7 +974,7 @@ function initSemi(){
   $('dias').value=CONFIG.diasPadraoUsado;
   ['preco','usado','revenda','dias','saude'].forEach(i=>$(i).addEventListener('input',calc));
   $('trocaS').onclick=()=>setTroca(true);$('trocaN').onclick=()=>setTroca(false);
-  initUsados();seg();calc();initSemi();
+  initUsados();seg();calc();initSemi();initCalcOp();
 })();
 </script>
 </body>
