@@ -126,7 +126,9 @@ const CONFIG = {
   vendas: "vendas.json",                    // relatório de vendas (criptografado, chave própria)                      // arquivo criptografado gerado a partir do Notion
   taxas: { avista: 0, x10: 10, x12: 12, x18: 15 },   // % da maquininha sobre o valor passado no cartão
   comissao: 0.5,                             // % sobre o preço de venda
-  margemMinima: 14.5,                        // piso de margem: 14,5%
+  margemMinima: 15,                          // margem mínima para todos
+  margemEspecial: 14.5,                      // margem especial: só Paulo, Renan e William aprovam
+  aprovadoresMargem: ['renan','paulo','william'],
   descontoMaxSobre12x: 12,                   // % máximo de desconto, sempre calculado sobre o preço oficial em 12x                          // % de lucro mínimo — vale para o novo e para o usado, cada um sozinho
   custoCaboUsado: 100,                       // cabo IBLACK novo entregue de brinde em todo seminovo vendido
   taxaRevendaUsado: 0,                       // seminovo: parcelado é repassado ao cliente (12x = à vista + 12%)
@@ -419,7 +421,7 @@ async function carregar(){
       ['tabA','tabB','tabC'].forEach(t=>$(t).classList.add('hide'));aba('D');return}
     try{const {acesso,dados}=await entrar(blob,cred[0],cred[1]);
       lembrar(cred,acesso.nome,bioAgora);
-      sessao=acesso;EXEMPLO=dados.novos;USADOS=dados.usados;lista=EXEMPLO.slice();
+      sessao=acesso;sessao.usuario=String(cred[0]).trim().toLowerCase();EXEMPLO=dados.novos;USADOS=dados.usados;lista=EXEMPLO.slice();
       $('quem').textContent=acesso.nome;$('btnSair').classList.remove('hide');
       if(acesso.perfil==='diretoria'){diretoria=true;$('dir').classList.remove('hide');$('tabC').classList.remove('hide')}
       if(acesso.perfil==='estoque'){document.querySelector('.tabs').classList.add('hide');aba('B')}
@@ -435,8 +437,11 @@ function aviso(t){$('banner').classList.remove('hide');$('bannerTxt').textConten
 function custoBat(saude){return saude>0&&saude<CONFIG.saudeMinBateria?CONFIG.custoBateria:0}
 function batTxt(saude){return !saude?`Abaixo de ${CONFIG.saudeMinBateria}% entra a troca de bateria (${brl(CONFIG.custoBateria)}).`:custoBat(saude)?`Abaixo de ${CONFIG.saudeMinBateria}%: troca de bateria de ${brl(CONFIG.custoBateria)} incluída no custo.`:'Bateria ok, sem troca.'}
 function taxa(p){return CONFIG.taxas[p==='avista'?'avista':p]/100}
-function calcular(custo,P,d){
-  const c=CONFIG.comissao/100,f=taxa(pag),fU=CONFIG.taxaRevendaUsado/100,m=CONFIG.margemMinima/100;
+const ehAprovador=()=>!!(sessao&&CONFIG.aprovadoresMargem.includes(sessao.usuario));
+const mMin=()=>ehAprovador()?CONFIG.margemEspecial:CONFIG.margemMinima;   // % mínima de quem está usando
+const pctTxt=v=>String(v).replace('.',',');
+function calcular(custo,P,d,mm){
+  const c=CONFIG.comissao/100,f=taxa(pag),fU=CONFIG.taxaRevendaUsado/100,m=(mm??mMin())/100;
   const um=USADOS[$('modeloU').value];
   const T=d.troca?d.usado:0,dias=d.troca?d.dias:0,cabo=d.troca?CONFIG.custoCaboUsado:0,bat=d.troca?custoBat(num('saude')):0;
   const R=d.troca?d.revenda:0;   // usa a revenda digitada (aviso se passar da tabela)
@@ -469,7 +474,7 @@ function calc(){
     $('faixas').innerHTML=h+'<div class="hint">Anote os dados do cliente e da troca e passe para a diretoria.</div>';$('det').innerHTML='';return}
   if(!P){$('status').className='status';$('status').innerHTML='<div class="lbl">Aguardando</div><div class="big">—</div><div class="sub">Digite o valor da proposta</div>';$('faixas').innerHTML='';$('det').innerHTML='';return}
   const d={troca,usado:num('usado'),revenda:num('revenda'),dias:num('dias')};
-  const r=calcular(custo,P,d), m=CONFIG.margemMinima;
+  const r=calcular(custo,P,d), m=mMin();
   // preço oficial é sempre aprovado; desconto só até onde sobrar 15%
   const teto12=precos.x12?precos.x12*(1-CONFIG.descontoMaxSobre12x/100):0;   // trava: 12% sobre o 12x
   const piso=Math.max(r.pMin,teto12), travaPor=teto12>r.pMin?'teto':'margem';
@@ -482,7 +487,13 @@ function calc(){
   else{cls='s-bad';lbl='Não pode fechar assim';big=!okN&&!okU?'Desconto e troca acima do limite':!okN?'Desconto acima do limite':'Usado avaliado acima do limite'}
   if(!okN)sub.push(`O menor valor para o aparelho é <b>${brl(minimo)}</b>.`);
   if(!okU)sub.push(`Para manter ${m}% no usado, o máximo a pagar é <b>${brl(Math.max(r.tMax,0))}</b>.`);
-  const ok=okN&&okU&&!acimaTab, txtOk=tab&&P>=tab?'Preço oficial da tabela.':'Dentro do desconto permitido.';
+  let ok=okN&&okU&&!acimaTab, txtOk=tab&&P>=tab?'Preço oficial da tabela.':'Dentro do desconto permitido.';
+  if(!(okN&&okU)&&!ehAprovador()){   // passaria com a margem especial? então só Paulo, Renan ou William aprovam
+    const r2=calcular(custo,P,d,CONFIG.margemEspecial), min2=tab?Math.min(tab,Math.max(r2.pMin,teto12)):Math.max(r2.pMin,teto12);
+    if(P>=min2-0.005&&(!temU||r.margU>=CONFIG.margemEspecial-0.0001)){cls='s-warn';lbl='Só com aprovação da diretoria';big='Fale com Paulo, Renan ou William';
+      sub=[`A margem fica entre ${pctTxt(CONFIG.margemEspecial)}% e ${pctTxt(CONFIG.margemMinima)}%. Só Paulo, Renan ou William podem liberar.${!okN?' Sem aprovação, o menor valor é <b>'+brl(minimo)+'</b>.':''}`]}}
+  else if(okN&&okU&&ehAprovador()){const r15=calcular(custo,P,d,CONFIG.margemMinima),m15=tab?Math.min(tab,Math.max(r15.pMin,teto12)):Math.max(r15.pMin,teto12);
+    if(P<m15-0.005||(temU&&r.margU<CONFIG.margemMinima-0.0001)){lbl='Aprovado com margem especial';txtOk=`Margem entre ${pctTxt(CONFIG.margemEspecial)}% e ${pctTxt(CONFIG.margemMinima)}%: liberada por você.`}}
   $('status').className='status '+cls;
   $('status').innerHTML=`<div class="lbl">${lbl}</div><div class="big">${big}</div><div class="sub">Proposta: ${brl(P)}${desc}. ${ok?txtOk:sub.join(' ')}</div>`;
   const fx=(k,t,v,s)=>`<div class="fx ${k}"><span>${t}<small>${s}</small></span><b>${v}</b></div>`;
@@ -509,7 +520,7 @@ function calc(){
   }
 }
 function blocoUsado(r,pago){
-  const m=CONFIG.margemMinima, um=USADOS[$('modeloU').value], lim=Math.max(r.tMax,0);
+  const m=mMin(), um=USADOS[$('modeloU').value], lim=Math.max(r.tMax,0);
   const temTab=isFinite(r.tTab), okM=r.margU>=m-0.0001, acimaTab=temTab&&pago>r.tTab+0.5;
   let h=`<div class="fx ${okM?'ok':'bad'}"><span>Máximo a pagar no usado (${m}% de lucro)<small>revenda de ${brl(r.R)} em até ${r.dias} dias · já desconta o cabo de brinde (${brl(r.cabo)})${r.bat?' e a troca de bateria ('+brl(r.bat)+')':''}</small></span><b>${brl(lim)}</b></div>`;
   if(temTab) h+=`<div class="fx ${acimaTab?'warn':'ok'}"><span>Teto da tabela de compra<small>piso ${brl(um.piso)} para abrir a negociação</small></span><b>${brl(r.tTab)}</b></div>`;
@@ -930,7 +941,7 @@ function opCalc(){
   const it=lista[$('opAp').value], P=num('opP'), T=num('opT'), Tr=num('opTeto'), R=num('opR');
   const st=$('opStatus'), out=$('opRes'); out.innerHTML='';
   if(!it||!P){st.className='status';st.innerHTML='<div class="lbl">Aguardando</div><div class="big">—</div><div class="sub">Escolha o aparelho e digite o valor do novo</div>';return}
-  const [nome,custo,precos]=it, tab=precos[opPag]||0, m=CONFIG.margemMinima/100, c=CONFIG.comissao/100, f=taxa(opPag);
+  const [nome,custo,precos]=it, tab=precos[opPag]||0, m=mMin()/100, c=CONFIG.comissao/100, f=taxa(opPag);
   if(!custo){st.className='status s-warn';st.innerHTML='<div class="lbl">Sob encomenda</div><div class="big">Fale com a diretoria</div><div class="sub">Esse aparelho ainda não tem custo cadastrado.</div>';return}
   const temU=T>0, ref=temU?(Tr||T):0, sobre=temU?T-ref:0;     // quanto o usado foi pago acima do teto
   const Preal=P-sobre, noCartao=Math.max(P-T,0);                // mesma operação, com o usado pelo teto
@@ -939,22 +950,24 @@ function opCalc(){
   const teto12=precos.x12?precos.x12*(1-CONFIG.descontoMaxSobre12x/100):0;
   const piso=Math.max(pMin,teto12), minimo=tab?Math.min(tab,piso):piso;
   const ok=Preal>=minimo-0.005;
+  const pMin2=(custo-f*ref)/(1-c-f-CONFIG.margemEspecial/100), min2=tab?Math.min(tab,Math.max(pMin2,teto12)):Math.max(pMin2,teto12);
+  const soDir=!ok&&!ehAprovador()&&Preal>=min2-0.005;   // só passa com a margem especial
   const kSel=(CONFIG.selic/100)*CONFIG.diasPadraoUsado/365;
   const lucroU=temU&&R?R-T-c*R-T*kSel-CONFIG.custoCaboUsado:0;
   const lucroUref=temU&&R?R-ref-c*R-ref*kSel-CONFIG.custoCaboUsado:0;
   const lucroTot=(P-custo-c*P-f*noCartao)+lucroU;
   const curto=nome.replace(/ (Azul|Branco|Lavanda|Preto|Salvia|Bordô|BORDO|Glacial|Prateado|Céu).*$/,'');
-  st.className='status '+(ok?'s-ok':'s-bad');
-  st.innerHTML=`<div class="lbl">${ok?'Pode fechar':'Não pode fechar assim'}</div><div class="big">${ok?'Venda aprovada':'Abaixo do mínimo'}</div><div class="sub">${temU&&sobre>0.5?`O usado foi pago ${brl(sobre)} acima do teto, então na prática o ${curto} sai por ${brl(Preal)}. `:temU&&sobre<-0.5?`O usado foi pago ${brl(-sobre)} abaixo do teto: isso vira margem a mais no novo. `:''}${ok?(tab&&Preal>=tab-0.005?'Igual ou acima do preço oficial.':`Margem real do novo: ${pct(margN)}.`):`Mínimo real para o novo: <b>${brl(minimo)}</b>.`}</div>`;
+  st.className='status '+(ok?'s-ok':soDir?'s-warn':'s-bad');
+  st.innerHTML=`<div class="lbl">${ok?'Pode fechar':soDir?'Só com aprovação da diretoria':'Não pode fechar assim'}</div><div class="big">${ok?'Venda aprovada':soDir?'Fale com Paulo, Renan ou William':'Abaixo do mínimo'}</div><div class="sub">${temU&&sobre>0.5?`O usado foi pago ${brl(sobre)} acima do teto, então na prática o ${curto} sai por ${brl(Preal)}. `:temU&&sobre<-0.5?`O usado foi pago ${brl(-sobre)} abaixo do teto: isso vira margem a mais no novo. `:''}${ok?(tab&&Preal>=tab-0.005?'Igual ou acima do preço oficial.':`Margem real do novo: ${pct(margN)}.`):`Mínimo real para o novo: <b>${brl(minimo)}</b>.`}</div>`;
   const fx=(k,t,v,s)=>`<div class="fx ${k}"><span>${t}<small>${s}</small></span><b>${v}</b></div>`;
   let h=fx('ok','Como o cliente vê',brl(P),temU?`novo ${brl(P)} − usado ${brl(T)} = cliente paga ${brl(P-T)}`:`cliente paga ${brl(P)}`);
   if(temU) h+=fx(ok?'ok':'bad','Visão real (usado pelo teto)',brl(Preal),`novo ${brl(Preal)} − usado ${brl(ref)} = cliente paga ${brl(Preal-ref)} · o mesmo valor no caixa`);
-  h+=fx(ok?'ok':'bad','Margem real do novo',pct(margN),`mínimo ${String(CONFIG.margemMinima).replace('.',',')}% · menor preço real permitido ${brl(minimo)}${tab?' · oficial '+brl(tab):''}`);
+  h+=fx(ok?'ok':'bad','Margem real do novo',pct(margN),`mínimo ${pctTxt(mMin())}% · menor preço real permitido ${brl(minimo)}${tab?' · oficial '+brl(tab):''}`);
   if(!ok){const falta=minimo-Preal;
     h+=fx('warn','Para aprovar faltam',brl(falta),temU?`subir o novo para ${brl(P+falta)} ou baixar o usado para ${brl(T-falta)}`:`vender por no mínimo ${brl(minimo)}`)}
   if(temU&&R) h+=fx(lucroU>=0?'ok':'bad','Lucro na revenda do usado',brl(lucroU),`revenda ${brl(R)} · pago ${brl(T)} · ${CONFIG.diasPadraoUsado} dias parado e cabo de brinde${sobre>0.5?` · pelo teto seria ${brl(lucroUref)}`:''}`);
   if(diretoria) h+=fx(lucroTot>=0?'ok':'bad','Lucro total da operação',brl(lucroTot),'novo + usado, como foi negociado');
-  h+=`<div class="hint">Regra: pagar acima do teto no usado só é aprovado se o novo subir na mesma medida. Margem mínima de ${String(CONFIG.margemMinima).replace('.',',')}%; o preço oficial é sempre aprovado.</div>`;
+  h+=`<div class="hint">Regra: pagar acima do teto no usado só é aprovado se o novo subir na mesma medida. Margem mínima de ${pctTxt(CONFIG.margemMinima)}%; entre ${pctTxt(CONFIG.margemEspecial)}% e ${pctTxt(CONFIG.margemMinima)}% só Paulo, Renan ou William aprovam. O preço oficial é sempre aprovado.</div>`;
   out.innerHTML=h;
 }
 function initCalcOp(){
