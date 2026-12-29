@@ -436,7 +436,7 @@ async function carregar(){
       sessao=acesso;sessao.usuario=String(cred[0]).trim().toLowerCase();EXEMPLO=dados.novos;USADOS=dados.usados;lista=EXEMPLO.slice();
       $('quem').textContent=acesso.nome;$('btnSair').classList.remove('hide');
       if(acesso.perfil==='diretoria'){diretoria=true;$('dir').classList.remove('hide');$('tabC').classList.remove('hide')}
-      if(sessao.usuario==='renan')uLiga(); // aba Avaliar usado: em teste, só o Renan vê
+      if(['renan','william'].includes(sessao.usuario))uLiga(); // aba Avaliar usado: em teste, só Renan e William veem
       if(acesso.perfil==='estoque'){document.querySelector('.tabs').classList.add('hide');aba('B')}
       if(dados.atualizado)$('foot').textContent='Tabela atualizada em '+dados.atualizado.split('-').reverse().join('/');
       return}
