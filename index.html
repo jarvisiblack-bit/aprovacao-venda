@@ -76,6 +76,16 @@
   .tabs{max-width:980px;margin:0 auto;padding:4px 16px 8px;display:flex;gap:6px;flex-wrap:wrap}
   .tabs button{background:var(--card2);border:1px solid var(--line);color:var(--mut);padding:10px 14px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
   .tabs button.on{background:#fff;color:#000;border-color:#fff}
+  .dg{background:#fff;color:#1f2937;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  .dg-st{display:flex;align-items:flex-start;padding:22px 24px 16px;border-bottom:1px solid #e5edf3}.dg-st div{flex:1;text-align:center;font-size:13px;font-weight:600;color:#64748b;position:relative}.dg-st div:before{content:'';position:absolute;top:16px;right:50%;width:100%;height:3px;background:#dbe3ea}.dg-st div:first-child:before{display:none}.dg-st b{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0 auto 6px;border-radius:50%;background:#fff;border:3px solid #dbe3ea;font-size:15px}
+  .dg-st .on{color:#0878ab}.dg-st .on b{border-color:#0b95d3;color:#0878ab}.dg-st .fe b{background:#0878ab;border-color:#0878ab;color:#fff}.dg-st .fe:before,.dg-st .on:before{background:#0b95d3}
+  .dg-co{display:grid;grid-template-columns:1.35fr 1fr;min-height:480px}.dg-e{padding:34px 38px;display:flex;flex-direction:column;min-width:0}.dg-d{background:#f3f6f8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;min-width:0}.dg-d .fone{height:380px;max-width:100%}.dg-d p{margin:12px 0 0;font-weight:600;color:#334155}
+  .dg h3{margin:0 0 8px;font-size:25px;line-height:1.2;color:#0878ab}.dg .tx{color:#475569;margin:0 0 20px;font-size:15.5px}.dg select{background:#fff;color:#1f2937;border:2px solid #cbd5e1;border-radius:14px;padding:14px}.dg select:focus{border-color:#0b95d3}
+  .dg-b{display:flex;gap:10px;margin-top:auto;padding-top:26px;flex-wrap:wrap}.pi{border:2px solid #0878ab;background:#fff;color:#0878ab;border-radius:99px;padding:11px 26px;font:inherit;font-weight:700;cursor:pointer;text-align:center}.pi.ch{background:#0878ab;color:#fff}.pi:disabled{border-color:#cbd5e1;background:#eef2f5;color:#64748b;cursor:not-allowed}.dg .can{background:none;border:0;color:#64748b;font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer;margin-left:auto}
+  .dg-l{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.dg-l div{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #eef2f5;color:#64748b;font-size:15px;min-width:0}.dg-l span{min-width:0}.dg-l div.fe,.dg-l div.on{color:#1f2937;font-weight:600}.dg-l small{display:block;font-weight:400;color:#64748b;font-size:12.5px;overflow-wrap:anywhere}.dg-l i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #dbe3ea;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center;color:#fff}.dg-l .on i{border-color:#0b95d3;border-top-color:transparent;animation:gira 1s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}.dg-l i.ok{background:#15803d;border-color:#15803d}.dg-l i.no{background:#dc2626;border-color:#dc2626}.dg-l i.na{background:#b45309;border-color:#b45309}
+  .dg-f{display:grid;grid-template-columns:1fr 1fr;gap:14px}.dg-f .q{height:200px;border-radius:16px;background:#f3f6f8;border:2px dashed #cbd5e1;margin:6px 0 10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#64748b}.dg-f img{width:100%;height:100%;object-fit:contain}.dg-f .pi{display:block;width:100%;margin-top:8px;padding:10px}
+  .dg-v{font-size:34px;font-weight:800;line-height:1.15;margin:4px 0 12px}
+  @media(max-width:820px){.dg-co{grid-template-columns:minmax(0,1fr)}.dg-d{order:-1;padding:16px}.dg-d .fone{height:230px}.dg-e{padding:22px 18px}.dg-st{padding:16px 6px 12px}.dg-st div{font-size:11.5px}.dg-l{grid-template-columns:1fr}}
   .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
   .kpi{background:var(--card2);border-radius:12px;padding:12px}
   .kpi small{display:block;color:var(--mut);font-size:12px} .kpi b{display:block;font-size:19px;margin-top:3px} .kpi i{font-style:normal;font-size:12px;color:var(--mut)}
@@ -271,9 +281,7 @@ let EXEMPLO = [];
     <div class="hint" id="pTabHint"></div>
   </section>
 </main>
-<main id="abaF" class="hide">
-  <section class="card full"><div id="uPas" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px"></div><div id="uBox" style="max-width:620px;margin:0 auto"></div></section>
-</main>
+<main id="abaF" class="hide"><section class="full dg" id="uDg"></section></main>
 <main id="abaD" class="hide">
   <section class="card full"><div id="vTopo"></div></section>
   <section class="card full" id="vLojasBox"><h2>Lojas</h2><div class="lojas" id="vLojas"></div></section>
@@ -452,56 +460,49 @@ async function abaPainel(cred){
 }
 function sair(){try{const s=JSON.parse(localStorage.getItem('ib_painel')||'null');if(s){fetch(CONFIG.painel,{method:'POST',body:JSON.stringify({op:'sair',token:s.token}),keepalive:true}).catch(()=>{});localStorage.removeItem('ib_painel')}}catch(e){};try{localStorage.removeItem('ib_login');localStorage.removeItem('ib_bio')}catch(e){};location.reload()}
 
-/* ---------- avaliação de iPhone usado (em teste): um passo por vez, sem pular ---------- */
-const UT=['IMEI','Tela','Toque','Alto-falante e microfone','Câmeras','Sensores de movimento','Botão lateral e Face ID','Vibração','Carregamento','Bateria','Peças trocadas','Umidade'],UP=['Modelo','Testes no iPhone','Consulta do IMEI','Fotos','Valor','Recibo'],UANA='https://www.consultaserialaparelho.com.br/public-web/homeSiga?token=20260618';
+/* ---------- avaliação de iPhone usado (em teste): um passo por vez, sem pular, tudo aqui dentro ---------- */
+const UT=['IMEI','Tela','Toque','Som e microfone','Câmeras','Sensores','Botão lateral e Face ID','Vibração','Carregamento','Bateria','Peças trocadas','Umidade'],UD=['imei','tela','toque','som','cam','mov','lado','vibra','carga','bateria','pecas','agua'],UP=['Modelo','Testes','Fotos','Valor','Recibo'];
 let AV={},uTim=null,uCam=null;
-const uEsc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uImeis=()=>String(AV.r[0]?.v||'').split(',').filter(Boolean);
-function uSalva(){try{sessionStorage.setItem('ib_aval',JSON.stringify({p:AV.p,mod:AV.mod,cod:AV.cod,r:AV.r,ana:AV.ana,vi:AV.vi}))}catch(e){}}
-function uPronto(p){return [()=>AV.mod!=='',()=>AV.r.length>=UT.length,()=>uImeis().length>0&&uImeis().every(x=>AV.ana[x]),()=>!!(AV.fo[0]&&AV.fo[1]),()=>uCalc().st==='ok',()=>false][p]()}
+const uEsc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uJs=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=no;document.head.append(s)});
+function uSalva(){try{sessionStorage.setItem('ib_aval2',JSON.stringify({p:AV.p,mod:AV.mod,cod:AV.cod,r:AV.r}))}catch(e){}}
+function uPronto(p){return [()=>AV.mod!=='',()=>AV.r.length>=UT.length,()=>!!(AV.fo[0]&&AV.fo[1]),()=>uCalc().st==='ok',()=>false][p]()}
 function uCalc(){
-  const u=USADOS[AV.mod],def=AV.r.filter(r=>r.st==='no'),na=AV.r.filter(r=>r.st==='na'),bl=uImeis().filter(x=>AV.ana[x]==='no');
-  if(bl.length)return{st:'bad',l:'Não comprar',b:'IMEI com impedimento',t:bl};
-  if(na.length)return{st:'warn',l:'Chamar o responsável',b:'Teste não concluído',t:na.map(r=>r.nome+': '+r.tx)};
-  if(def.length)return{st:'warn',l:'Chamar o responsável',b:'Aparelho com defeito',t:[...def.map(r=>r.nome+': '+r.tx),'O desconto por defeito ainda não foi definido.']};
-  const b=custoBat(+AV.r[9]?.v||0);return{st:'ok',l:'Aprovado',b:`${brl(u.piso-b)} a ${brl(u.teto-b)}`,t:[`${u.m} ${u.c} · piso e teto da tabela de compra`,`Bateria em ${AV.r[9]?.v}%`+(b?`: já com ${brl(b)} a menos pela troca`:''),AV.r[11]?.tx.startsWith('Não dá')?'Sensor de umidade não pôde ser visto.':''].filter(Boolean)}}
+  const u=USADOS[AV.mod],de=s=>AV.r.map((r,i)=>[UT[i],r]).filter(([,r])=>r.st===s).map(([t,r])=>t+': '+r.tx),def=de('no'),na=de('na');
+  if(na.length)return{st:'na',b:'Chamar o responsável',l:'Um teste não foi concluído.',t:na};
+  if(def.length)return{st:'no',b:'Chamar o responsável',l:'O aparelho tem defeito.',t:def};
+  const b=custoBat(+AV.r[9]?.v||0);return{st:'ok',b:`${brl(u.piso-b)} a ${brl(u.teto-b)}`,l:`${u.m} ${u.c}, aprovado em todos os testes.`,t:[`Bateria em ${AV.r[9]?.v}%`+(b?`, já com ${brl(b)} a menos pela troca`:''),AV.r[11]?.tx.startsWith('Não dá')?'Sensor de umidade não pôde ser visto':'','Bloqueio do IMEI: ainda sem consulta automática'].filter(Boolean)}}
 function uRender(){
-  uFechaCam();const p=AV.p,ok=uPronto(p);
-  $('uPas').innerHTML=UP.map((t,i)=>`<span style="padding:7px 12px;border-radius:99px;font-size:13px;font-weight:600;${i===p?'background:#fff;color:#000':i<p?'background:rgba(34,197,94,.18);color:var(--ok)':'background:var(--card2);color:var(--mut)'}">${i<p?'✓':i+1} ${t}</span>`).join('');
-  const H=t=>`<div style="font-size:22px;font-weight:800;margin-bottom:6px">${t}</div>`,D=t=>`<div class="hint" style="font-size:14.5px;margin:0 0 16px">${t}</div>`;
-  let h='';
-  if(p===0){const g={};USADOS.forEach((u,i)=>{(g[u.s]=g[u.s]||[]).push(`<option value="${i}" ${String(i)===AV.mod?'selected':''}>${uEsc(u.m)} ${uEsc(u.c)}</option>`)});h=H('Qual é o aparelho?')+D('Confirme a capacidade em Ajustes › Geral › Sobre.')+`<select id="uMod" aria-label="Modelo e capacidade"><option value="">Escolha o modelo e a capacidade</option>${Object.entries(g).map(([k,o])=>`<optgroup label="${uEsc(k)}">${o.join('')}</optgroup>`).join('')}</select>`}
-  if(p===1){h=H('Aponte a câmera do iPhone do cliente')+D('Peça para ele desbloquear. O iPhone guia os 12 passos, e o resultado aparece aqui sozinho.')+`<div id="uQrB" style="text-align:center;margin:0 0 14px"></div><div class="faixas" id="uRes"></div>`}
-  if(p===2){h=H('Consulte se o aparelho está bloqueado')+D('Clique em consultar. O site da Anatel abre em uma janela ao lado, com o IMEI já copiado: cole, marque "Não sou um robô" e volte aqui.')+uImeis().map((x,i)=>`<div style="background:var(--card2);border-radius:14px;padding:14px;margin-bottom:12px"><b style="font-size:18px">IMEI ${i+1}: ${uEsc(x)}</b><button class="btn" data-cons="${x}" style="width:100%;margin:12px 0">${AV.vi[x]?'Consultar de novo':'Consultar'}</button><div class="hint" style="margin:0 0 8px">${AV.vi[x]?'O que o site respondeu?':'Consulte primeiro para liberar a resposta.'}</div><div class="yn" style="margin:0">${[['ok','Sem impedimento'],['no','Com impedimento']].map(([v,t])=>`<button data-ana="${x}" data-v="${v}" class="${AV.ana[x]===v?'on':''}" ${AV.vi[x]?'':'disabled style="opacity:.4"'}>${t}</button>`).join('')}</div></div>`).join('')}
-  if(p===3){h=H('Tire as fotos')+D('Uma da frente, com a tela ligada, e uma de trás. Mostre riscos e amassados.')+`<div class="row">${['Frente','Trás'].map((t,i)=>`<div><b>${t}</b><div style="height:170px;border-radius:12px;background:var(--card2);margin:8px 0;overflow:hidden">${AV.fo[i]?`<img src="${AV.fo[i]}" alt="${t}" style="width:100%;height:100%;object-fit:contain">`:''}</div><button class="btn" data-cam="${i}" style="width:100%">${AV.fo[i]?'Refazer':'Abrir a câmera'}</button><label class="btn ghost" style="display:block;text-align:center;margin:8px 0 0;color:var(--txt);font-size:15px">Escolher arquivo<input type="file" accept="image/*" capture="environment" data-f="${i}" style="display:none"></label></div>`).join('')}</div><div id="uCamB"></div>`}
-  if(p===4){const c=uCalc();h=`<div class="status s-${c.st}"><div class="lbl">${c.l}</div><div class="big">${c.b}</div><div class="sub">${c.t.map(x=>`<div>${uEsc(x)}</div>`).join('')}</div></div>`}
-  if(p===5)h=H('Recibo e assinatura')+D('É a próxima etapa que vamos construir. Vai sair daqui, já preenchido com tudo o que foi testado.<br><br><b>Antes de pagar:</b> confira com o cliente se o "Buscar iPhone" foi desligado.');
-  $('uBox').innerHTML=h+`<div style="display:flex;gap:8px;margin-top:20px">${p?'<button class="btn ghost" id="uVol">Voltar</button>':''}${p<5?`<button class="btn" id="uAva" style="flex:1" ${ok?'':'disabled'}>${p===4?'Cliente aceitou':'Continuar'}</button>`:''}</div><button class="btn ghost" id="uNova" style="width:100%;margin-top:26px;font-size:13.5px;color:var(--mut)">Cancelar e começar outra</button>`;
-  if(!ok&&$('uAva'))$('uAva').style.opacity=.35;
+  uFechaCam();const p=AV.p,ok=uPronto(p),T=(t,x)=>`<h3>${t}</h3><p class="tx">${x}</p>`;let e='',d='';
+  if(p===0){const g={};USADOS.forEach((u,i)=>{(g[u.s]=g[u.s]||[]).push(`<option value="${i}" ${String(i)===AV.mod?'selected':''}>${uEsc(u.m)} ${uEsc(u.c)}</option>`)});e=T('Qual é o aparelho?','Escolha o modelo e a capacidade do iPhone do cliente.')+`<select id="uMod" aria-label="Modelo e capacidade"><option value="">Escolha aqui</option>${Object.entries(g).map(([k,o])=>`<optgroup label="${uEsc(k)}">${o.join('')}</optgroup>`).join('')}</select>`;d=fone(AV.mod===''?'modelo':'ok')}
+  if(p===1){e='<div id="uTes"></div>';d='<div id="uLad"></div>'}
+  if(p===2){e=T('Tire as duas fotos','Mostre riscos e amassados. Na da frente, deixe a tela ligada.')+`<div class="dg-f">${['Frente','Trás'].map((t,i)=>`<div><b>${t}</b><div class="q">${AV.fo[i]?`<img src="${AV.fo[i]}" alt="${t}">`:'Sem foto'}</div><button class="pi ${AV.fo[i]?'':'ch'}" data-cam="${i}">${AV.fo[i]?'Refazer':'Abrir a câmera'}</button><label class="pi" style="font-size:inherit;color:#0878ab;margin-bottom:0">Escolher arquivo<input type="file" accept="image/*" capture="environment" data-f="${i}" style="display:none"></label></div>`).join('')}</div><div id="uCamB"></div>`;d=fone(ok?'ok':AV.fo[0]?'cam':'foto')}
+  if(p===3){const c=uCalc(),C={ok:'#15803d',no:'#b91c1c',na:'#b45309'}[c.st];e=`<h3>${c.st==='ok'?'Valor da avaliação':'O valor está travado'}</h3><div class="dg-v" style="color:${C}">${c.b}</div><p class="tx" style="margin-bottom:10px"><b>${uEsc(c.l)}</b></p><div class="tx">${c.t.map(x=>`<div>• ${uEsc(x)}</div>`).join('')}</div>`;d=fone(c.st==='ok'?'ok':'alerta')}
+  if(p===4){e=T('Recibo e assinatura','É a próxima etapa. Vai sair daqui, já preenchido com o aparelho, os testes, as fotos e o valor.')+'<p class="tx"><b>Antes de pagar:</b> confira com o cliente se o "Buscar iPhone" foi desligado.</p>';d=fone('recibo')}
+  $('uDg').innerHTML=`<div class="dg-st">${UP.map((t,i)=>`<div class="${i<p?'fe':i===p?'on':''}"><b>${i<p?'✓':i+1}</b>${t}</div>`).join('')}</div><div class="dg-co"><div class="dg-e">${e}<div class="dg-b">${p?'<button class="pi" id="uVol">Voltar</button>':''}${p<4?`<button class="pi ch" id="uAva" ${ok?'':'disabled'}>${p===3?'Cliente aceitou':'Continuar'}</button>`:''}<button class="can" id="uNova">Começar outra</button></div></div><div class="dg-d">${d}</div></div>`;
   if(p===1){uResultado();uQr()}uSalva()}
-function uTrava(){const b=$('uAva');if(b){b.disabled=!uPronto(AV.p);b.style.opacity=b.disabled?.35:1}}
-function uResultado(){const C={ok:'ok',no:'bad',na:'warn'},P={ok:'Ok',no:'Defeito',na:'Não testado'};if(!$('uRes'))return;
-  $('uRes').innerHTML=UT.map((t,i)=>{const r=AV.r[i];return r?`<div class="fx ${C[r.st]||'warn'}"><span>${t}<small>${uEsc(r.tx)}</small></span><b>${P[r.st]||'Não testado'}</b></div>`:`<div class="fx" style="border-color:var(--line);padding:9px 14px;opacity:${i===AV.r.length?1:.5}"><span>${t}</span><small style="color:var(--mut)">${i===AV.r.length?(i?'Fazendo agora':'Aguardando o iPhone'):''}</small></div>`}).join('');uTrava()}
+function uResultado(){if(!$('uTes'))return;const n=AV.r.length,S={ok:'✓',no:'✕',na:'!'},bom=AV.r.every(r=>r.st==='ok');
+  $('uTes').innerHTML=(n?`<h3>${n<UT.length?`Testando: ${UT[n]}`:'Testes concluídos'}</h3><p class="tx">${n<UT.length?`Siga o que o iPhone pede. ${n} de ${UT.length} prontos.`:bom?'O aparelho passou em tudo.':'Há pontos para o responsável ver.'}</p>`:`<h3>Aponte a câmera do iPhone para o código</h3><p class="tx">Peça para o cliente desbloquear o aparelho. O iPhone guia os ${UT.length} testes, e tudo aparece aqui sozinho.</p>`)+`<div class="dg-l">${UT.map((t,i)=>{const r=AV.r[i],s=r&&(S[r.st]?r.st:'na');return `<div class="${r?'fe':i===n&&n?'on':''}"><i class="${s||''}">${s?S[s]:''}</i><span>${t}${r?`<small>${uEsc(r.tx)}</small>`:''}</span></div>`}).join('')}</div>`;
+  if(n)$('uLad').innerHTML=fone(UD[n]||(bom?'ok':'alerta'));if($('uAva'))$('uAva').disabled=!uPronto(1)}
 async function uQr(){
-  try{if(!window.qrcode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='qr.js';s.onload=ok;s.onerror=no;document.head.append(s)})}catch(e){$('uQrB').innerHTML='Não consegui gerar o código. Confira a internet. <button class="btn" onclick="uRender()">Tentar de novo</button>';return}
+  try{if(!window.qrcode)await uJs('qr.js')}catch(e){if($('uLad'))$('uLad').innerHTML='<p>Não consegui gerar o código. Confira a internet.</p><br><button class="pi" onclick="uRender()">Tentar de novo</button>';return}
   if(!AV.cod){AV.cod=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(16).padStart(2,'0')).join('');uSalva()}
-  if(!$('uQrB'))return;const q=qrcode(0,'M');q.addData(new URL('teste-iphone.html',location.href.split(/[?#]/)[0]).href+'#'+AV.cod);q.make();
-  $('uQrB').innerHTML=AV.r.length?'':`<div style="display:inline-block;background:#fff;padding:12px;border-radius:14px;width:220px">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>`;uEscuta()}
+  if(!$('uLad'))return;if(!AV.r.length){const q=qrcode(0,'M');q.addData(new URL('teste-iphone.html',location.href.split(/[?#]/)[0]).href+'#'+AV.cod);q.make();
+    $('uLad').innerHTML=`<div id="uQrB" style="background:#fff;padding:18px;border-radius:22px;width:270px;max-width:100%;margin:auto;box-shadow:0 8px 24px rgba(15,23,42,.14)">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><p>Câmera do iPhone aqui</p>`}uEscuta()}
 function uEscuta(){clearInterval(uTim);const cod=AV.cod,ini=Date.now();let oc=false;
   uTim=setInterval(async()=>{if(oc||document.hidden)return;if(AV.p!==1||AV.cod!==cod||Date.now()-ini>50*6e4){clearInterval(uTim);return}oc=true;
-    try{const j=await(await fetch(CONFIG.painel,{method:'POST',body:JSON.stringify({op:'testeLe',cod})})).json();if(AV.cod===cod&&AV.p===1&&Array.isArray(j.r)&&j.r.length&&JSON.stringify(j.r)!==JSON.stringify(AV.r)){if(j.r[0]?.v!==AV.r[0]?.v){AV.ana={};AV.vi={}}AV.r=j.r;if($('uQrB'))$('uQrB').innerHTML='';uResultado();uSalva()}}catch(e){}oc=false},2500)}
+    try{const j=await(await fetch(CONFIG.painel,{method:'POST',body:JSON.stringify({op:'testeLe',cod})})).json();if(AV.cod===cod&&AV.p===1&&Array.isArray(j.r)&&j.r.length&&JSON.stringify(j.r)!==JSON.stringify(AV.r)){AV.r=j.r;uResultado();uSalva()}}catch(e){}oc=false},2500)}
 function uFechaCam(){uCam?.getTracks().forEach(t=>t.stop());uCam=null;if($('uCamB'))$('uCamB').innerHTML=''}
-async function uFoto(i){uFechaCam();try{uCam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}})}catch(e){$('uCamB').innerHTML='<div class="hint" style="color:var(--warn)">Não consegui abrir a câmera. Use "Escolher arquivo".</div>';return}
-  if(!$('uCamB')){uFechaCam();return}$('uCamB').innerHTML=`<video id="uV" autoplay playsinline muted style="width:100%;border-radius:14px;margin-top:14px;background:#000"></video><button class="btn" id="uClic" style="width:100%;margin-top:8px">Tirar a foto ${i?'de trás':'da frente'}</button>`;const v=$('uV');v.srcObject=uCam;v.play().catch(()=>{});v.scrollIntoView({block:'center'});
+async function uFoto(i){uFechaCam();try{uCam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}})}catch(e){if($('uCamB'))$('uCamB').innerHTML='<p class="tx" style="margin-top:14px;color:#b45309">Não consegui abrir a câmera. Use "Escolher arquivo".</p>';return}
+  if(!$('uCamB')){uFechaCam();return}$('uCamB').innerHTML=`<video id="uV" autoplay playsinline muted style="width:100%;border-radius:16px;margin-top:14px;background:#e5edf3"></video><button class="pi ch" id="uClic" style="width:100%;margin-top:8px">Tirar a foto ${i?'de trás':'da frente'}</button>`;const v=$('uV');v.srcObject=uCam;v.play().catch(()=>{});v.scrollIntoView({block:'center'});
   $('uClic').onclick=()=>{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);AV.fo[i]=c.toDataURL('image/jpeg',.85);uRender()}}
-function uPrepara(g){clearInterval(uTim);AV={p:0,mod:'',cod:'',r:[],ana:{},vi:{},...(g||{}),fo:[]};if(AV.p>3)AV.p=3;if(!USADOS[AV.mod])Object.assign(AV,{p:0,mod:''});uRender()}
-function uLiga(){
-  const B=$('abaF');
-  B.addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let b;
+function uPrepara(g){clearInterval(uTim);AV={p:0,mod:'',cod:'',r:[],...(g||{}),fo:[]};if(AV.p>2)AV.p=2;if(!USADOS[AV.mod])Object.assign(AV,{p:0,mod:''});uRender()}
+async function uLiga(){
+  try{if(!window.fone)await uJs("fone.js")}catch(e){window.fone=()=>''}
+  $('abaF').addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let b;
     if(q('#uAva')&&uPronto(AV.p)){AV.p++;uRender();scrollTo(0,0)}else if(q('#uVol')){AV.p--;uRender()}else if(q('#uNova')){if(confirm('Apagar esta avaliação e começar outra?'))uPrepara()}
-    else if(b=q('[data-cons]')){const x=b.dataset.cons;navigator.clipboard?.writeText(x).catch(()=>{});window.open(UANA,'anatel','popup,width=720,height=760,left='+(screenX+outerWidth-740)+',top='+(screenY+60));AV.vi[x]=1;uRender()}
-    else if(b=q('[data-ana]')){AV.ana[b.dataset.ana]=b.dataset.v;uRender()}else if(b=q('[data-cam]'))uFoto(+b.dataset.cam)});
-  B.addEventListener('change',e=>{const t=e.target;if(t.id==='uMod'){AV.mod=t.value;uSalva();uTrava()}else if(t.dataset.f!==undefined&&t.files[0]){const r=new FileReader;r.onload=()=>{AV.fo[+t.dataset.f]=r.result;uRender()};r.readAsDataURL(t.files[0])}});
-  let g=null;try{g=JSON.parse(sessionStorage.getItem('ib_aval')||'null')}catch(e){}uPrepara(g);$('tabF').classList.remove('hide')}
+    else if(b=q('[data-cam]'))uFoto(+b.dataset.cam)});
+  $('abaF').addEventListener('change',e=>{const t=e.target;if(t.id==='uMod'){AV.mod=t.value;uRender();$('uMod').focus()}else if(t.dataset.f!==undefined&&t.files[0]){const r=new FileReader;r.onload=()=>{AV.fo[+t.dataset.f]=r.result;uRender()};r.readAsDataURL(t.files[0])}});
+  let g=null;try{g=JSON.parse(sessionStorage.getItem('ib_aval2')||'null')}catch(e){}uPrepara(g);$('tabF').classList.remove('hide')}
 function aviso(t){$('banner').classList.remove('hide');$('bannerTxt').textContent=t}
 
 /* ---------- cálculo: novo e usado avaliados separadamente ---------- */
