@@ -340,24 +340,24 @@ $('lista').addEventListener('focusout',()=>setTimeout(()=>{if(sujo&&!$('lista').
 addEventListener('online',()=>{$('off').classList.add('hide');BX?.agora()});addEventListener('offline',()=>$('off').classList.remove('hide'));
 setInterval(()=>{if(iso(new Date())!==HOJE&&$('ed').classList.contains('hide')&&!BX?.pendentes())location.reload()},60000);
 /* ---------- login ---------- */
-const ERR={login:'Usuário ou senha incorretos.',codigo:'Código inválido ou vencido. Peça outro ao Paulo ou ao Renan.',senha:'Use uma senha com pelo menos 8 caracteres.',muitas:'Muitas tentativas. Espere 15 minutos.',rede:'Sem conexão. Confira a internet e tente de novo.',ocupado:'O painel está ocupado. Tente de novo em instantes.'};
+const ERR={login:'Usuário ou senha incorretos. São os mesmos de Vendas.',semacesso:'Sua senha está certa, mas o painel ainda não foi liberado para você. Fale com o Paulo.',denovo:'Demorou um pouco demais. Toque em Entrar de novo.',vendas:'Não consegui conferir sua senha agora. Tente de novo em instantes.',muitas:'Muitas tentativas. Espere 15 minutos.',rede:'Sem conexão. Confira a internet e tente de novo.',ocupado:'O painel está ocupado. Tente de novo em instantes.'};
 function tela(modo,msg=''){$('lg').classList.remove('hide');$('app').classList.add('hide');const v=(t,p,h)=>{$('lT').textContent=t;$('lP').textContent=p;$('lC').innerHTML=h;$('lE').textContent=''};
- const us='<input id="lU" autocomplete="username" autocapitalize="none" placeholder="Seu primeiro nome" aria-label="Seu primeiro nome" required style="margin-bottom:8px">',lk=(m,t)=>`<button type="button" class="lk" data-m="${m}" style="display:block;margin-top:8px">${t}</button>`;
+ const us='<input id="lU" autocomplete="username" autocapitalize="none" placeholder="Usuário" aria-label="Usuário" required style="margin-bottom:8px">';
  if(modo==='abrindo')v('Painel IBLACK','Abrindo…','');
- if(modo==='entrar')v('Painel IBLACK',msg||'Entre com o seu nome e a sua senha.',us+'<input type="password" id="lS" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required><button class="btn" style="width:100%;margin-top:12px">Entrar</button>'+lk('novo','Tenho um código de primeiro acesso')+'<div class="hint">Esqueceu a senha? Peça um código novo ao Paulo ou ao Renan.</div>');
- if(modo==='novo')v('Primeiro acesso','Digite o código que você recebeu e crie uma senha só sua.',us+'<input id="lK" autocomplete="one-time-code" autocapitalize="characters" placeholder="Código (ex.: ABCD-2345)" aria-label="Código" required style="margin-bottom:8px"><input type="password" id="lS" autocomplete="new-password" placeholder="Crie uma senha (8 ou mais caracteres)" aria-label="Crie uma senha" minlength="8" required><button class="btn" style="width:100%;margin-top:12px">Criar senha e entrar</button>'+lk('entrar','Voltar'));
+ if(modo==='entrar')v('Painel IBLACK',msg||'Use o mesmo usuário e a mesma senha de Vendas.',us+'<input type="password" id="lS" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required><button class="btn" style="width:100%;margin-top:12px">Entrar</button>');
  if(modo==='falhou')v('Não consegui abrir',msg,'<button type="button" class="btn" id="lV" style="width:100%">Tentar de novo</button>');
- $('lf').dataset.m=modo;$('lC').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>tela(b.dataset.m));if($('lV'))$('lV').onclick=()=>location.reload()}
-$('lf').onsubmit=async e=>{e.preventDefault();const m=$('lf').dataset.m,b=$('lf').querySelector('.btn');if(!$('lU'))return;const t=b.textContent;b.disabled=true;b.textContent='Aguarde…';$('lE').textContent='';
- try{await BX.login(m,$('lU').value.trim(),$('lS').value,$('lK')?.value||'')}catch(x){$('lE').textContent=ERR[x.message]||'Não deu certo. Tente de novo.';b.disabled=false;b.textContent=t}};
+ $('lf').dataset.m=modo;if($('lV'))$('lV').onclick=()=>location.reload()}
+$('lf').onsubmit=async e=>{e.preventDefault();const b=$('lf').querySelector('.btn');if(!$('lU'))return;const t=b.textContent;b.disabled=true;b.textContent='Aguarde…';$('lE').textContent='';
+ try{await BX.login($('lU').value,$('lS').value)}catch(x){$('lE').textContent=ERR[x.message]||'Não deu certo. Tente de novo.';b.disabled=false;b.textContent=t}};
 /* ---------- acessos (só diretoria) ---------- */
 $('bS').onclick=()=>{if(BX.pendentes()&&!confirm('Ainda há mudanças sendo salvas. Sair mesmo assim?'))return;BX.sair()};
 $('bA').onclick=async()=>{foco=document.activeElement;$('f').innerHTML='<h3>Quem pode entrar</h3><p>Carregando…</p>';$('ed').classList.remove('hide');$('f').onsubmit=e=>e.preventDefault();
- const S={ativo:'Já tem acesso',convidado:'Código enviado, ainda não entrou',sem:'Sem acesso'};let L;
+ let L;
  try{L=await BX.acessos()}catch(x){$('f').innerHTML='<h3>Quem pode entrar</h3><p>Não consegui carregar. Tente de novo.</p><button type="button" class="btn ghost" id="eX">Fechar</button>';$('eX').onclick=fechar;return}
- $('f').innerHTML=`<h3>Quem pode entrar</h3><p>Crie um código e mande para a pessoa. Ele vale uma vez, por 7 dias. Serve também para quem esqueceu a senha.</p>${L.map((p,i)=>`<div class="rt" data-x="${i}"><h4>${esc(p.nome)}</h4><div data-s>${S[p.situacao]}</div>${p.nome===eu?'':`<button type="button" class="lk" data-gc>Criar código</button>${p.situacao==='sem'?'':' &nbsp; <button type="button" class="lk" data-bl>Tirar acesso</button>'}`}</div>`).join('')}<div class="act"><button type="button" class="btn ghost" id="eX">Fechar</button></div>`;
- $('eX').onclick=fechar;$('f').querySelectorAll('[data-x]').forEach(d=>{const p=L[+d.dataset.x],s=d.querySelector('[data-s]');d.onclick=async e=>{const g=e.target.closest('[data-gc]'),b=e.target.closest('[data-bl]');if(!g&&!b)return;if(b&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para confirmar';return}
-  s.textContent='Aguarde…';try{if(g){const c=await BX.codigo(p.nome);s.innerHTML=`Código de ${esc(p.nome)}: <b style="font-size:18px;user-select:all">${esc(c)}</b>`}else{await BX.bloquear(p.nome);s.textContent='Sem acesso';b.remove()}}catch(x){s.textContent='Não deu certo. Tente de novo.'}}})};
+ const li=p=>`<h4>${esc(p.nome)}</h4><div data-s>${p.liberado?'Liberado':'Sem acesso'}${p.temLogin?'':` · ainda não tem usuário em Vendas (será “${esc(p.login)}”)`}</div>${p.nome===eu?'':p.liberado?'<button type="button" class="lk" data-bl>Tirar acesso</button>':'<button type="button" class="lk" data-li>Liberar</button>'}`;
+ $('f').innerHTML=`<h3>Quem pode entrar</h3><p>Cada pessoa entra com o mesmo usuário e senha de Vendas. Aqui você só escolhe quem vê o painel.</p>${L.map((p,i)=>`<div class="rt" data-x="${i}">${li(p)}</div>`).join('')}<div class="act"><button type="button" class="btn ghost" id="eX">Fechar</button></div>`;
+ $('eX').onclick=fechar;$('f').querySelectorAll('[data-x]').forEach(d=>{const p=L[+d.dataset.x];d.onclick=async e=>{const g=e.target.closest('[data-li]'),b=e.target.closest('[data-bl]');if(!g&&!b)return;if(b&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para confirmar';return}
+  d.querySelector('[data-s]').textContent='Aguarde…';try{await BX[g?'liberar':'bloquear'](p.nome);p.liberado=!!g;d.innerHTML=li(p)}catch(x){d.innerHTML=li(p);d.querySelector('[data-s]').textContent='Não deu certo. Tente de novo.'}}})};
 function entrou(nome){eu=nome;$('eu').textContent=nome;$('lg').classList.add('hide');$('app').classList.remove('hide');$('bS').classList.remove('hide');$('bA').classList.toggle('hide',!ehDir());document.body.classList.toggle('simples',!ehDir());vis=ehDir()?'tab':'meus'}
 /* mostra sempre a verdade: salvando, salvo ou não salvo */
 let msgOk='';
@@ -373,8 +373,8 @@ const kf=()=>'ib_painel_fila:'+ses?.nome;
 async function chama(o,lim=45000){const c=new AbortController,t=setTimeout(()=>c.abort(),lim);let r;
  try{const h=await fetch(URL_,{method:'POST',body:JSON.stringify({...o,token:ses?.token}),signal:c.signal,redirect:'follow'});if(!h.ok)throw 0;r=await h.json()}catch(e){throw new Error('rede')}finally{clearTimeout(t)}
  if(r.erro){if(r.erro==='sessao'){put('ib_painel',null);ses=null;clearTimeout(tim);T.tela('entrar','Seu acesso venceu ou foi trocado. Entre de novo.')}throw new Error(r.erro)}return r}
-async function chave(u,s){const e=new TextEncoder,n=u.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),k=await crypto.subtle.importKey('raw',e.encode(s),'PBKDF2',false,['deriveBits']);
- return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode('iblack-painel:'+n),iterations:250000,hash:'SHA-256'},k,256))))}
+async function chave(s,sal,iter){const e=new TextEncoder,k=await crypto.subtle.importKey('raw',e.encode(s),'PBKDF2',false,['deriveBits']);
+ return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(sal),c=>c.charCodeAt(0)),iterations:iter,hash:'SHA-256'},k,256))))}
 function mostra(){T.recebe('I',[...mapa.itens.values()].map(x=>({...x,log:[...(x.log||[])]})));if(T.DIR.includes(ses.nome))T.recebe('N',[...mapa.anotacoes.values()].map(x=>({...x})))}
 async function ler(){if(lendo||fila.length||!ses)return;lendo=true;const m=marca;try{const r=await chama({op:'ler',desde:rev});if(m!==marca||fila.length)return;
   if(r.itens){if(r.tudo){mapa.itens.clear();mapa.anotacoes.clear();T.aplicaOrg(r.org);if(!aberto){aberto=true;T.entrou(ses.nome)}}for(const x of r.itens)x.fora?mapa.itens.delete(x.id):mapa.itens.set(x.id,x);for(const x of r.anotacoes)mapa.anotacoes.set(x.id,x);rev=r.rev;mostra()}espera=0;return true}finally{lendo=false}}
@@ -386,9 +386,9 @@ async function envia(){if(enviando||!fila.length||!ses)return;enviando=true;cons
  enviando=false;T.estado(fila.length,falhou);if(!ses)return;if(fila.length)setTimeout(envia,falhou?Math.min(3000*2**espera++,30000):0);else{if(rev===-1)rev=0;marca++;ciclo(rev?1500:0)}}
 const B={pendentes:()=>fila.length,agora:()=>{envia();ciclo(0)},
  salva(col,id,m,log){marca++;fila.push({col,id,m,log,opId:crypto.randomUUID()});put(kf(),fila);T.estado(fila.length,falhou);envia()},
- async login(m,u,s,c){const r=await chama({op:m==='novo'?'primeiro':'entrar',usuario:u,chave:await chave(u,s),codigo:c});ses={token:r.token,nome:r.nome};put('ib_painel',ses);await abre()},
- async sair(){const t=ses;clearTimeout(tim);put('ib_painel',null);put(kf(),null);if(t)await Promise.race([chama({op:'sair'}).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);location.reload()},
- acessos:async()=>(await chama({op:'acessos'})).pessoas,codigo:async n=>(await chama({op:'codigo',nome:n})).codigo,bloquear:n=>chama({op:'bloquear',nome:n})};
+ async login(u,s){u=u.trim().toLowerCase();const g=await chama({op:'sal',usuario:u}),r=await chama({op:'entrar',usuario:u,chave:await chave(u+'\n'+s,g.sal,g.iter)});ses={token:r.token,nome:r.nome,u};put('ib_painel',ses);await abre()},
+ async sair(){const t=ses;clearTimeout(tim);put('ib_painel',null);put(kf(),null);put('ib_login',null);put('ib_bio',null);if(t)await Promise.race([chama({op:'sair'}).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);location.href='./'},
+ acessos:async()=>(await chama({op:'acessos'})).pessoas,liberar:n=>chama({op:'liberar',nome:n}),bloquear:n=>chama({op:'bloquear',nome:n})};
 async function abre(){T.tela('abrindo');rev=0;fila=get(kf())||[];
  if(fila.length){const g=fila;fila=[];for(const p of g){try{await chama({op:'salvar',...p})}catch(e){if(e.message==='rede'||e.message==='ocupado'){T.tela('falhou','Há mudanças suas que ainda não foram salvas e estou sem conexão. Elas continuam guardadas neste aparelho.');return}if(!ses)return}}put(kf(),null)}
  try{await ler();ciclo(CICLO)}catch(e){if(ses)T.tela('falhou','Confira a internet e tente de novo.')}}
