@@ -462,18 +462,27 @@ function sair(){try{const s=JSON.parse(localStorage.getItem('ib_painel')||'null'
 
 /* ---------- avaliação de iPhone usado (em teste): um passo por vez, sem pular, tudo aqui dentro ---------- */
 const UT=['IMEI','Tela','Toque','Som e microfone','Câmeras','Sensores','Botão lateral e Face ID','Vibração','Carregamento','Bateria','Peças trocadas','Umidade'],UD=['imei','tela','toque','som','cam','mov','lado','vibra','carga','bateria','pecas','agua'],UP=['Modelo','Testes','Fotos','Valor','Recibo'];
+/* todos os iPhones a partir do 11 (nome: capacidades). O preço vem da tabela de compra; o que não estiver nela pode ser testado, mas o valor fica com o responsável */
+const UMO=`iPhone 18 Pro Max:256,512,1T,2T|iPhone 18 Pro:256,512,1T,2T|iPhone Duo:256,512,1T,2T|iPhone 17 Pro Max:256,512,1T,2T|iPhone 17 Pro:256,512,1T|iPhone Air:256,512,1T|iPhone 17:256,512|iPhone 17e:256,512|iPhone 16 Pro Max:256,512,1T|iPhone 16 Pro:128,256,512,1T|iPhone 16 Plus:128,256,512|iPhone 16:128,256,512|iPhone 16e:128,256,512|iPhone 15 Pro Max:256,512,1T|iPhone 15 Pro:128,256,512,1T|iPhone 15 Plus:128,256,512|iPhone 15:128,256,512|iPhone 14 Pro Max:128,256,512,1T|iPhone 14 Pro:128,256,512,1T|iPhone 14 Plus:128,256,512|iPhone 14:128,256,512|iPhone 13 Pro Max:128,256,512,1T|iPhone 13 Pro:128,256,512,1T|iPhone 13:128,256,512|iPhone 13 mini:128,256,512|iPhone SE (3ª geração):64,128,256|iPhone 12 Pro Max:128,256,512|iPhone 12 Pro:128,256,512|iPhone 12:64,128,256|iPhone 12 mini:64,128,256|iPhone SE (2ª geração):64,128,256|iPhone 11 Pro Max:64,256,512|iPhone 11 Pro:64,256,512|iPhone 11:64,128,256`.split('|').map(x=>{const[n,c]=x.split(':');return[n,c.split(',').map(v=>v.endsWith('T')?v[0]+'TB':v+'GB')]});
 let AV={},uTim=null,uCam=null;
+const uAm=()=>USADOS.some(u=>u.m.startsWith(AV.mod+' (Americano')),uCaps=()=>UMO.find(x=>x[0]===AV.mod)?.[1]||[];
+/* linha da tabela para o aparelho; no modelo com preço por bateria, a própria bateria testada escolhe a linha */
+function uLinha(bat){const L=USADOS.filter(u=>u.c===AV.cap&&(u.m===AV.mod||u.m.startsWith(AV.mod+' (')));
+  if(uAm()){const a=AV.ver==='am';return L.find(u=>/americano/i.test(u.m)===a)}
+  const pb=L.filter(u=>/bateria/i.test(u.m));if(pb.length)return pb.find(u=>/</.test(u.m)===(bat>0&&bat<CONFIG.saudeMinBateria));return L.find(u=>u.m===AV.mod)}
 const uEsc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uJs=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=no;document.head.append(s)});
-function uSalva(){try{sessionStorage.setItem('ib_aval2',JSON.stringify({p:AV.p,mod:AV.mod,cod:AV.cod,r:AV.r}))}catch(e){}}
-function uPronto(p){return [()=>AV.mod!=='',()=>AV.r.length>=UT.length,()=>!!(AV.fo[0]&&AV.fo[1]),()=>uCalc().st==='ok',()=>false][p]()}
+function uSalva(){try{sessionStorage.setItem('ib_aval3',JSON.stringify({p:AV.p,mod:AV.mod,cap:AV.cap,ver:AV.ver,cod:AV.cod,r:AV.r}))}catch(e){}}
+function uPronto(p){return [()=>!!(AV.mod&&AV.cap&&(!uAm()||AV.ver)),()=>AV.r.length>=UT.length,()=>!!(AV.fo[0]&&AV.fo[1]),()=>uCalc().st==='ok',()=>false][p]()}
 function uCalc(){
-  const u=USADOS[AV.mod],de=s=>AV.r.map((r,i)=>[UT[i],r]).filter(([,r])=>r.st===s).map(([t,r])=>t+': '+r.tx),def=de('no'),na=de('na');
+  const bt=+AV.r[9]?.v||0,u=uLinha(bt),de=s=>AV.r.map((r,i)=>[UT[i],r]).filter(([,r])=>r.st===s).map(([t,r])=>t+': '+r.tx),def=de('no'),na=de('na');
   if(na.length)return{st:'na',b:'Chamar o responsável',l:'Um teste não foi concluído.',t:na};
   if(def.length)return{st:'no',b:'Chamar o responsável',l:'O aparelho tem defeito.',t:def};
-  const b=custoBat(+AV.r[9]?.v||0);return{st:'ok',b:`${brl(u.piso-b)} a ${brl(u.teto-b)}`,l:`${u.m} ${u.c}, aprovado em todos os testes.`,t:[`Bateria em ${AV.r[9]?.v}%`+(b?`, já com ${brl(b)} a menos pela troca`:''),AV.r[11]?.tx.startsWith('Não dá')?'Sensor de umidade não pôde ser visto':'','Bloqueio do IMEI: ainda sem consulta automática'].filter(Boolean)}}
+  if(!u)return{st:'na',b:'Chamar o responsável',l:`${AV.mod} ${AV.cap} ainda não tem preço na tabela de compra.`,t:['O aparelho passou em todos os testes.']};
+  const pb=/bateria/i.test(u.m),b=pb?0:custoBat(bt);return{st:'ok',b:`${brl(u.piso-b)} a ${brl(u.teto-b)}`,l:`${AV.mod} ${AV.cap}${AV.ver==='am'?' americano':''}, aprovado em todos os testes.`,t:[`Bateria em ${AV.r[9]?.v}%`+(b?`, já com ${brl(b)} a menos pela troca`:pb&&bt<CONFIG.saudeMinBateria?', já no preço da tabela para bateria abaixo de 90%':''),AV.r[11]?.tx.startsWith('Não dá')?'Sensor de umidade não pôde ser visto':'','Bloqueio do IMEI: ainda sem consulta automática'].filter(Boolean)}}
 function uRender(){
   uFechaCam();const p=AV.p,ok=uPronto(p),T=(t,x)=>`<h3>${t}</h3><p class="tx">${x}</p>`;let e='',d='';
-  if(p===0){const g={};USADOS.forEach((u,i)=>{(g[u.s]=g[u.s]||[]).push(`<option value="${i}" ${String(i)===AV.mod?'selected':''}>${uEsc(u.m)} ${uEsc(u.c)}</option>`)});e=T('Qual é o aparelho?','Escolha o modelo e a capacidade do iPhone do cliente.')+`<select id="uMod" aria-label="Modelo e capacidade"><option value="">Escolha aqui</option>${Object.entries(g).map(([k,o])=>`<optgroup label="${uEsc(k)}">${o.join('')}</optgroup>`).join('')}</select>`;d=fone(AV.mod===''?'modelo':'ok')}
+  if(p===0){const pil=(k,L)=>`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">${L.map(([v,t])=>`<button class="pi ${AV[k]===v?'ch':''}" style="padding:9px 20px" data-op="${k}" data-v="${v}" aria-pressed="${AV[k]===v}">${t}</button>`).join('')}</div>`,R=t=>`<b style="display:block;margin:18px 0 8px">${t}</b>`;
+    e=T('Qual é o aparelho?','Escolha o modelo e depois a capacidade.')+`<select id="uMod" aria-label="Modelo"><option value="">Escolha o modelo</option>${UMO.map(([n])=>`<option ${n===AV.mod?'selected':''}>${n}</option>`).join('')}</select>`+(AV.mod?R('Capacidade')+pil('cap',uCaps().map(c=>[c,c]))+(uAm()?R('Versão')+pil('ver',[['br','Com gaveta de chip'],['am','Americano, sem gaveta']]):''):'')+(ok&&!uLinha(100)?'<p class="tx" style="color:#92400e;margin:0">Ainda sem preço na tabela. Dá para testar, e o valor fica com o responsável.</p>':'');d=fone(ok?'ok':'modelo')}
   if(p===1){e='<div id="uTes"></div>';d='<div id="uLad"></div>'}
   if(p===2){e=T('Tire as duas fotos','Mostre riscos e amassados. Na da frente, deixe a tela ligada.')+`<div class="dg-f">${['Frente','Trás'].map((t,i)=>`<div><b>${t}</b><div class="q">${AV.fo[i]?`<img src="${AV.fo[i]}" alt="${t}">`:'Sem foto'}</div><button class="pi ${AV.fo[i]?'':'ch'}" data-cam="${i}">${AV.fo[i]?'Refazer':'Abrir a câmera'}</button><label class="pi" style="font-size:inherit;color:#0878ab;margin-bottom:0">Escolher arquivo<input type="file" accept="image/*" capture="environment" data-f="${i}" style="display:none"></label></div>`).join('')}</div><div id="uCamB"></div>`;d=fone(ok?'ok':AV.fo[0]?'cam':'foto')}
   if(p===3){const c=uCalc(),C={ok:'#15803d',no:'#b91c1c',na:'#b45309'}[c.st];e=`<h3>${c.st==='ok'?'Valor da avaliação':'O valor está travado'}</h3><div class="dg-v" style="color:${C}">${c.b}</div><p class="tx" style="margin-bottom:10px"><b>${uEsc(c.l)}</b></p><div class="tx">${c.t.map(x=>`<div>• ${uEsc(x)}</div>`).join('')}</div>`;d=fone(c.st==='ok'?'ok':'alerta')}
@@ -495,14 +504,14 @@ function uFechaCam(){uCam?.getTracks().forEach(t=>t.stop());uCam=null;if($('uCam
 async function uFoto(i){uFechaCam();try{uCam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}})}catch(e){if($('uCamB'))$('uCamB').innerHTML='<p class="tx" style="margin-top:14px;color:#b45309">Não consegui abrir a câmera. Use "Escolher arquivo".</p>';return}
   if(!$('uCamB')){uFechaCam();return}$('uCamB').innerHTML=`<video id="uV" autoplay playsinline muted style="width:100%;border-radius:16px;margin-top:14px;background:#e5edf3"></video><button class="pi ch" id="uClic" style="width:100%;margin-top:8px">Tirar a foto ${i?'de trás':'da frente'}</button>`;const v=$('uV');v.srcObject=uCam;v.play().catch(()=>{});v.scrollIntoView({block:'center'});
   $('uClic').onclick=()=>{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);AV.fo[i]=c.toDataURL('image/jpeg',.85);uRender()}}
-function uPrepara(g){clearInterval(uTim);AV={p:0,mod:'',cod:'',r:[],...(g||{}),fo:[]};if(AV.p>2)AV.p=2;if(!USADOS[AV.mod])Object.assign(AV,{p:0,mod:''});uRender()}
+function uPrepara(g){clearInterval(uTim);AV={p:0,mod:'',cap:'',ver:'',cod:'',r:[],...(g||{}),fo:[]};if(AV.p>2)AV.p=2;if(!uCaps().includes(AV.cap))Object.assign(AV,{p:0,mod:'',cap:'',ver:''});uRender()}
 async function uLiga(){
   try{if(!window.fone)await uJs("fone.js")}catch(e){window.fone=()=>''}
   $('abaF').addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let b;
     if(q('#uAva')&&uPronto(AV.p)){AV.p++;uRender();scrollTo(0,0)}else if(q('#uVol')){AV.p--;uRender()}else if(q('#uNova')){if(confirm('Apagar esta avaliação e começar outra?'))uPrepara()}
-    else if(b=q('[data-cam]'))uFoto(+b.dataset.cam)});
-  $('abaF').addEventListener('change',e=>{const t=e.target;if(t.id==='uMod'){AV.mod=t.value;uRender();$('uMod').focus()}else if(t.dataset.f!==undefined&&t.files[0]){const r=new FileReader;r.onload=()=>{AV.fo[+t.dataset.f]=r.result;uRender()};r.readAsDataURL(t.files[0])}});
-  let g=null;try{g=JSON.parse(sessionStorage.getItem('ib_aval2')||'null')}catch(e){}uPrepara(g);$('tabF').classList.remove('hide')}
+    else if(b=q('[data-op]')){AV[b.dataset.op]=b.dataset.v;uRender()}else if(b=q('[data-cam]'))uFoto(+b.dataset.cam)});
+  $('abaF').addEventListener('change',e=>{const t=e.target;if(t.id==='uMod'){AV.mod=t.value;AV.ver='';if(!uCaps().includes(AV.cap))AV.cap='';uRender();$('uMod').focus()}else if(t.dataset.f!==undefined&&t.files[0]){const r=new FileReader;r.onload=()=>{AV.fo[+t.dataset.f]=r.result;uRender()};r.readAsDataURL(t.files[0])}});
+  let g=null;try{g=JSON.parse(sessionStorage.getItem('ib_aval3')||'null')}catch(e){}uPrepara(g);$('tabF').classList.remove('hide')}
 function aviso(t){$('banner').classList.remove('hide');$('bannerTxt').textContent=t}
 
 /* ---------- cálculo: novo e usado avaliados separadamente ---------- */
