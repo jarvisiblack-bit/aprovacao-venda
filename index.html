@@ -272,22 +272,7 @@ let EXEMPLO = [];
   </section>
 </main>
 <main id="abaF" class="hide">
-  <section class="card"><h2>1. Aparelho</h2>
-    <div class="field"><label for="uMod">Modelo e capacidade</label><select id="uMod"></select></div>
-    <div class="field"><label for="uI1">IMEI</label><input id="uI1" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="No iPhone do cliente, disque *#06#"><div class="hint" id="uI1h"></div></div>
-    <div class="field"><label for="uI2">IMEI 2 (se tiver)</label><input id="uI2" inputmode="numeric" maxlength="20" autocomplete="off"><div class="hint" id="uI2h"></div></div>
-    <button class="btn ghost" id="uAna" style="width:100%">Copiar IMEI e abrir a Anatel</button>
-    <label style="margin-top:12px">Resultado na Anatel</label><div class="yn" data-u="anatel"><button data-v="ok">Liberado</button><button data-v="no">Com impedimento</button></div>
-    <label>Fotos</label><div class="row" id="uFotos"></div>
-  </section>
-  <section class="card"><h2>2. Testes no iPhone</h2>
-    <p class="hint" style="margin-top:0">Peça para o cliente desbloquear o iPhone e aponte a câmera dele para o código. Os testes abrem no próprio aparelho e o resultado aparece aqui.</p>
-    <button class="btn" id="uQr" style="width:100%">Gerar o código do teste</button><div id="uQrB" style="text-align:center;margin:14px 0"></div><div class="faixas" id="uRes"></div>
-  </section>
-  <section class="card"><h2>3. Conferir na mão</h2><div id="uMao"></div></section>
-  <section class="card"><h2>4. Valor</h2><div id="uVal"></div>
-    <h2 style="margin-top:22px">5. Recibo e assinatura</h2><div class="hint">Próxima etapa. Vai sair daqui mesmo, com os dados já preenchidos.</div>
-    <button class="btn ghost" id="uNova" style="width:100%;margin-top:18px">Começar outra avaliação</button></section>
+  <section class="card full"><div id="uPas" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px"></div><div id="uBox" style="max-width:620px;margin:0 auto"></div></section>
 </main>
 <main id="abaD" class="hide">
   <section class="card full"><div id="vTopo"></div></section>
@@ -467,59 +452,56 @@ async function abaPainel(cred){
 }
 function sair(){try{const s=JSON.parse(localStorage.getItem('ib_painel')||'null');if(s){fetch(CONFIG.painel,{method:'POST',body:JSON.stringify({op:'sair',token:s.token}),keepalive:true}).catch(()=>{});localStorage.removeItem('ib_painel')}}catch(e){};try{localStorage.removeItem('ib_login');localStorage.removeItem('ib_bio')}catch(e){};location.reload()}
 
-/* ---------- avaliação de iPhone usado (em teste) ---------- */
-const UM=[['face','Face ID',0],['botoes','Botões e chave lateral',0],['vibra','Vibração',0],['carga','Carregamento',0],['pecas','Peças trocadas (Ajustes › Geral › Sobre)',1],['icloud','"Buscar iPhone" foi desligado pelo cliente',2],['agua','Sensor de umidade',3]];
-const UO=[[['ok','Funciona'],['no','Com defeito']],[['ok','Nenhuma'],['no','Tem peça trocada']],[['ok','Sim'],['no','Não']],[['ok','Sem sinal'],['no','Com sinal'],['nd','Não dá para ver']]];
-let AV={},uTim=null;
-const uEsc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function imeiOk(v){const d=v.replace(/\D/g,'');if(d.length!==15)return false;let s=0;for(let i=0;i<15;i++){let x=+d[i];if(i%2){x*=2;if(x>9)x-=9}s+=x}return s%10===0}
-function uPrepara(){
-  clearInterval(uTim);AV={cod:'',r:[]};
-  const g={};USADOS.forEach((u,i)=>{(g[u.s]=g[u.s]||[]).push(`<option value="${i}">${uEsc(u.m)} ${uEsc(u.c)}</option>`)});
-  $('uMod').innerHTML='<option value="">Escolha</option>'+Object.entries(g).map(([k,o])=>`<optgroup label="${uEsc(k)}">${o.join('')}</optgroup>`).join('');
-  $('uI1').value=$('uI2').value='';$('uI1h').textContent=$('uI2h').textContent='';$('uQrB').innerHTML='';$('uRes').innerHTML='';$('uQr').textContent='Gerar o código do teste';
-  document.querySelectorAll('#abaF [data-u] button').forEach(b=>b.classList.remove('on'));
-  $('uFotos').innerHTML=['Frente','Trás'].map((t,i)=>`<label class="btn ghost" style="text-align:center;margin:0;color:var(--txt)"><span>${t}</span><input type="file" accept="image/*" capture="environment" data-f="${i}" style="display:none"></label>`).join('');
-  $('uMao').innerHTML=`<div class="row"><div class="field"><label for="uBat">Saúde da bateria (%)</label><input id="uBat" type="number" min="1" max="100" inputmode="numeric"></div><div class="field"><label for="uCic">Ciclos</label><input id="uCic" type="number" min="0" inputmode="numeric"></div></div><div class="hint" style="margin:-6px 0 12px">Ajustes › Bateria › Saúde da Bateria</div>`+UM.map(([k,t,o])=>`<label>${t}</label><div class="${UO[o].length>2?'seg':'yn'}" data-u="${k}">${UO[o].map(([v,x])=>`<button data-v="${v}">${x}</button>`).join('')}</div>`).join('');
-  uValor();
-}
-function uResultado(){
-  const T=['Tela','Toque','Alto-falante e microfone','Câmeras','Sensores de movimento'],C={ok:'ok',no:'bad',na:'warn'},P={ok:'Ok',no:'Defeito',na:'Conferir'};
-  $('uRes').innerHTML=T.map((t,i)=>{const r=AV.r[i];return r?`<div class="fx ${C[r.st]||'warn'}"><span>${t}<small>${uEsc(r.tx)}</small></span><b>${P[r.st]||'Conferir'}</b></div>`:`<div class="fx" style="border-color:var(--line)"><span>${t}<small>Aguardando</small></span></div>`}).join('');
-}
-async function uTeste(){
-  if(!window.qrcode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='qr.js';s.onload=ok;s.onerror=no;document.head.append(s)});
-  const cod=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(16).padStart(2,'0')).join(''),url=new URL('teste-iphone.html',location.href.split(/[?#]/)[0]).href+'#'+cod;
-  AV.cod=cod;AV.r=[];const q=qrcode(0,'M');q.addData(url);q.make();
-  $('uQrB').innerHTML=`<div style="display:inline-block;background:#fff;padding:12px;border-radius:14px;width:220px">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>`;$('uQr').textContent='Gerar outro código';uResultado();uValor();
-  clearInterval(uTim);const ini=Date.now();let ocupado=false;
-  uTim=setInterval(async()=>{if(ocupado||document.hidden)return;if(Date.now()-ini>30*6e4||AV.r.length>=5&&Date.now()-AV.fim>6e4){clearInterval(uTim);return}ocupado=true;
-    try{const r=await fetch(CONFIG.painel,{method:'POST',body:JSON.stringify({op:'testeLe',cod})}),j=await r.json();if(AV.cod===cod&&Array.isArray(j.r)&&JSON.stringify(j.r)!==JSON.stringify(AV.r)){AV.r=j.r;if(j.r.length>=5)AV.fim=Date.now();uResultado();uValor()}}catch(e){}ocupado=false},2500);
-}
-function uValor(){
-  const u=USADOS[$('uMod').value],bat=num('uBat'),falta=[],def=[],nao=[];
-  if(!u)falta.push('modelo');if(!imeiOk($('uI1').value))falta.push('IMEI');if($('uI2').value&&!imeiOk($('uI2').value))falta.push('corrigir o IMEI 2');
-  if(!AV.anatel)falta.push('consulta na Anatel');else if(AV.anatel==='no')nao.push('IMEI com impedimento na Anatel');
-  if(!AV.f0||!AV.f1)falta.push('fotos da frente e de trás');
-  if(AV.r.length<5)falta.push('testes no iPhone');AV.r.forEach(r=>{if(r.st==='no')def.push(r.nome+': '+r.tx);if(r.st==='na')falta.push('confirmar '+r.nome.toLowerCase())});
-  if(!(bat>0&&bat<=100))falta.push('saúde da bateria');
-  UM.forEach(([k,t])=>{const n=t.replace(/ \(.*/,'').replace(/"/g,'');if(!AV[k])falta.push(k==='icloud'?'Buscar iPhone desligado':n);else if(AV[k]==='no')k==='icloud'?nao.push('"Buscar iPhone" ainda ligado'):def.push(n)});
-  const L=a=>a.map(x=>`<div>• ${uEsc(x)}</div>`).join('');let h;
-  if(nao.length)h=`<div class="status s-bad"><div class="lbl">Não comprar</div><div class="big">Aparelho bloqueado</div><div class="sub">${L(nao)}</div></div>`;
-  else if(falta.length)h=`<div class="status"><div class="lbl">Falta para sair o valor</div><div class="sub" style="margin-top:8px">${L(falta)}</div></div>`;
-  else if(def.length)h=`<div class="status s-warn"><div class="lbl">Tem defeito</div><div class="big">Falar com a diretoria</div><div class="sub">${L(def)}<div style="margin-top:8px">O desconto por defeito ainda não foi definido.</div></div></div>`;
-  else{const b=custoBat(bat);h=`<div class="status s-ok"><div class="lbl">Aprovado</div><div class="big">${brl(u.piso-b)} a ${brl(u.teto-b)}</div><div class="sub">${uEsc(u.m)} ${uEsc(u.c)} · piso e teto da tabela de compra${b?`, já com ${brl(b)} a menos pela troca de bateria`:''}${AV.agua==='nd'?'<br>Sensor de umidade não pôde ser visto.':''}</div></div>`}
-  $('uVal').innerHTML=h;
-}
+/* ---------- avaliação de iPhone usado (em teste): um passo por vez, sem pular ---------- */
+const UT=['IMEI','Tela','Toque','Alto-falante e microfone','Câmeras','Sensores de movimento','Botão lateral e Face ID','Vibração','Carregamento','Bateria','Peças trocadas','Umidade'],UP=['Modelo','Testes no iPhone','Consulta do IMEI','Fotos','Valor','Recibo'],UANA='https://www.consultaserialaparelho.com.br/public-web/homeSiga?token=20260618';
+let AV={},uTim=null,uCam=null;
+const uEsc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uImeis=()=>String(AV.r[0]?.v||'').split(',').filter(Boolean);
+function uSalva(){try{sessionStorage.setItem('ib_aval',JSON.stringify({p:AV.p,mod:AV.mod,cod:AV.cod,r:AV.r,ana:AV.ana,vi:AV.vi}))}catch(e){}}
+function uPronto(p){return [()=>AV.mod!=='',()=>AV.r.length>=UT.length,()=>uImeis().length>0&&uImeis().every(x=>AV.ana[x]),()=>!!(AV.fo[0]&&AV.fo[1]),()=>uCalc().st==='ok',()=>false][p]()}
+function uCalc(){
+  const u=USADOS[AV.mod],def=AV.r.filter(r=>r.st==='no'),na=AV.r.filter(r=>r.st==='na'),bl=uImeis().filter(x=>AV.ana[x]==='no');
+  if(bl.length)return{st:'bad',l:'Não comprar',b:'IMEI com impedimento',t:bl};
+  if(na.length)return{st:'warn',l:'Chamar o responsável',b:'Teste não concluído',t:na.map(r=>r.nome+': '+r.tx)};
+  if(def.length)return{st:'warn',l:'Chamar o responsável',b:'Aparelho com defeito',t:[...def.map(r=>r.nome+': '+r.tx),'O desconto por defeito ainda não foi definido.']};
+  const b=custoBat(+AV.r[9]?.v||0);return{st:'ok',l:'Aprovado',b:`${brl(u.piso-b)} a ${brl(u.teto-b)}`,t:[`${u.m} ${u.c} · piso e teto da tabela de compra`,`Bateria em ${AV.r[9]?.v}%`+(b?`: já com ${brl(b)} a menos pela troca`:''),AV.r[11]?.tx.startsWith('Não dá')?'Sensor de umidade não pôde ser visto.':''].filter(Boolean)}}
+function uRender(){
+  uFechaCam();const p=AV.p,ok=uPronto(p);
+  $('uPas').innerHTML=UP.map((t,i)=>`<span style="padding:7px 12px;border-radius:99px;font-size:13px;font-weight:600;${i===p?'background:#fff;color:#000':i<p?'background:rgba(34,197,94,.18);color:var(--ok)':'background:var(--card2);color:var(--mut)'}">${i<p?'✓':i+1} ${t}</span>`).join('');
+  const H=t=>`<div style="font-size:22px;font-weight:800;margin-bottom:6px">${t}</div>`,D=t=>`<div class="hint" style="font-size:14.5px;margin:0 0 16px">${t}</div>`;
+  let h='';
+  if(p===0){const g={};USADOS.forEach((u,i)=>{(g[u.s]=g[u.s]||[]).push(`<option value="${i}" ${String(i)===AV.mod?'selected':''}>${uEsc(u.m)} ${uEsc(u.c)}</option>`)});h=H('Qual é o aparelho?')+D('Confirme a capacidade em Ajustes › Geral › Sobre.')+`<select id="uMod" aria-label="Modelo e capacidade"><option value="">Escolha o modelo e a capacidade</option>${Object.entries(g).map(([k,o])=>`<optgroup label="${uEsc(k)}">${o.join('')}</optgroup>`).join('')}</select>`}
+  if(p===1){h=H('Aponte a câmera do iPhone do cliente')+D('Peça para ele desbloquear. O iPhone guia os 12 passos, e o resultado aparece aqui sozinho.')+`<div id="uQrB" style="text-align:center;margin:0 0 14px"></div><div class="faixas" id="uRes"></div>`}
+  if(p===2){h=H('Consulte se o aparelho está bloqueado')+D('Clique em consultar. O site da Anatel abre em uma janela ao lado, com o IMEI já copiado: cole, marque "Não sou um robô" e volte aqui.')+uImeis().map((x,i)=>`<div style="background:var(--card2);border-radius:14px;padding:14px;margin-bottom:12px"><b style="font-size:18px">IMEI ${i+1}: ${uEsc(x)}</b><button class="btn" data-cons="${x}" style="width:100%;margin:12px 0">${AV.vi[x]?'Consultar de novo':'Consultar'}</button><div class="hint" style="margin:0 0 8px">${AV.vi[x]?'O que o site respondeu?':'Consulte primeiro para liberar a resposta.'}</div><div class="yn" style="margin:0">${[['ok','Sem impedimento'],['no','Com impedimento']].map(([v,t])=>`<button data-ana="${x}" data-v="${v}" class="${AV.ana[x]===v?'on':''}" ${AV.vi[x]?'':'disabled style="opacity:.4"'}>${t}</button>`).join('')}</div></div>`).join('')}
+  if(p===3){h=H('Tire as fotos')+D('Uma da frente, com a tela ligada, e uma de trás. Mostre riscos e amassados.')+`<div class="row">${['Frente','Trás'].map((t,i)=>`<div><b>${t}</b><div style="height:170px;border-radius:12px;background:var(--card2);margin:8px 0;overflow:hidden">${AV.fo[i]?`<img src="${AV.fo[i]}" alt="${t}" style="width:100%;height:100%;object-fit:contain">`:''}</div><button class="btn" data-cam="${i}" style="width:100%">${AV.fo[i]?'Refazer':'Abrir a câmera'}</button><label class="btn ghost" style="display:block;text-align:center;margin:8px 0 0;color:var(--txt);font-size:15px">Escolher arquivo<input type="file" accept="image/*" capture="environment" data-f="${i}" style="display:none"></label></div>`).join('')}</div><div id="uCamB"></div>`}
+  if(p===4){const c=uCalc();h=`<div class="status s-${c.st}"><div class="lbl">${c.l}</div><div class="big">${c.b}</div><div class="sub">${c.t.map(x=>`<div>${uEsc(x)}</div>`).join('')}</div></div>`}
+  if(p===5)h=H('Recibo e assinatura')+D('É a próxima etapa que vamos construir. Vai sair daqui, já preenchido com tudo o que foi testado.<br><br><b>Antes de pagar:</b> confira com o cliente se o "Buscar iPhone" foi desligado.');
+  $('uBox').innerHTML=h+`<div style="display:flex;gap:8px;margin-top:20px">${p?'<button class="btn ghost" id="uVol">Voltar</button>':''}${p<5?`<button class="btn" id="uAva" style="flex:1" ${ok?'':'disabled'}>${p===4?'Cliente aceitou':'Continuar'}</button>`:''}</div><button class="btn ghost" id="uNova" style="width:100%;margin-top:26px;font-size:13.5px;color:var(--mut)">Cancelar e começar outra</button>`;
+  if(!ok&&$('uAva'))$('uAva').style.opacity=.35;
+  if(p===1){uResultado();uQr()}uSalva()}
+function uTrava(){const b=$('uAva');if(b){b.disabled=!uPronto(AV.p);b.style.opacity=b.disabled?.35:1}}
+function uResultado(){const C={ok:'ok',no:'bad',na:'warn'},P={ok:'Ok',no:'Defeito',na:'Não testado'};if(!$('uRes'))return;
+  $('uRes').innerHTML=UT.map((t,i)=>{const r=AV.r[i];return r?`<div class="fx ${C[r.st]||'warn'}"><span>${t}<small>${uEsc(r.tx)}</small></span><b>${P[r.st]||'Não testado'}</b></div>`:`<div class="fx" style="border-color:var(--line);padding:9px 14px;opacity:${i===AV.r.length?1:.5}"><span>${t}</span><small style="color:var(--mut)">${i===AV.r.length?(i?'Fazendo agora':'Aguardando o iPhone'):''}</small></div>`}).join('');uTrava()}
+async function uQr(){
+  try{if(!window.qrcode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='qr.js';s.onload=ok;s.onerror=no;document.head.append(s)})}catch(e){$('uQrB').innerHTML='Não consegui gerar o código. Confira a internet. <button class="btn" onclick="uRender()">Tentar de novo</button>';return}
+  if(!AV.cod){AV.cod=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(16).padStart(2,'0')).join('');uSalva()}
+  if(!$('uQrB'))return;const q=qrcode(0,'M');q.addData(new URL('teste-iphone.html',location.href.split(/[?#]/)[0]).href+'#'+AV.cod);q.make();
+  $('uQrB').innerHTML=AV.r.length?'':`<div style="display:inline-block;background:#fff;padding:12px;border-radius:14px;width:220px">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>`;uEscuta()}
+function uEscuta(){clearInterval(uTim);const cod=AV.cod,ini=Date.now();let oc=false;
+  uTim=setInterval(async()=>{if(oc||document.hidden)return;if(AV.p!==1||AV.cod!==cod||Date.now()-ini>50*6e4){clearInterval(uTim);return}oc=true;
+    try{const j=await(await fetch(CONFIG.painel,{method:'POST',body:JSON.stringify({op:'testeLe',cod})})).json();if(AV.cod===cod&&AV.p===1&&Array.isArray(j.r)&&j.r.length&&JSON.stringify(j.r)!==JSON.stringify(AV.r)){if(j.r[0]?.v!==AV.r[0]?.v){AV.ana={};AV.vi={}}AV.r=j.r;if($('uQrB'))$('uQrB').innerHTML='';uResultado();uSalva()}}catch(e){}oc=false},2500)}
+function uFechaCam(){uCam?.getTracks().forEach(t=>t.stop());uCam=null;if($('uCamB'))$('uCamB').innerHTML=''}
+async function uFoto(i){uFechaCam();try{uCam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}})}catch(e){$('uCamB').innerHTML='<div class="hint" style="color:var(--warn)">Não consegui abrir a câmera. Use "Escolher arquivo".</div>';return}
+  if(!$('uCamB')){uFechaCam();return}$('uCamB').innerHTML=`<video id="uV" autoplay playsinline muted style="width:100%;border-radius:14px;margin-top:14px;background:#000"></video><button class="btn" id="uClic" style="width:100%;margin-top:8px">Tirar a foto ${i?'de trás':'da frente'}</button>`;const v=$('uV');v.srcObject=uCam;v.play().catch(()=>{});v.scrollIntoView({block:'center'});
+  $('uClic').onclick=()=>{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);AV.fo[i]=c.toDataURL('image/jpeg',.85);uRender()}}
+function uPrepara(g){clearInterval(uTim);AV={p:0,mod:'',cod:'',r:[],ana:{},vi:{},...(g||{}),fo:[]};if(AV.p>3)AV.p=3;if(!USADOS[AV.mod])Object.assign(AV,{p:0,mod:''});uRender()}
 function uLiga(){
-  $('uMod').onchange=uValor;$('uQr').onclick=()=>uTeste().catch(()=>{$('uQrB').textContent='Não consegui gerar o código. Confira a internet e tente de novo.'});$('uNova').onclick=()=>{if(confirm('Apagar esta avaliação e começar outra?'))uPrepara()};
-  ['uI1','uI2'].forEach(k=>$(k).oninput=()=>{const v=$(k).value.replace(/\D/g,'');$(k+'h').innerHTML=!v?'':imeiOk(v)?'<span class="pos">IMEI válido</span>':v.length<15?`Faltam ${15-v.length} números`:'<span class="neg">IMEI não confere. Veja se digitou certo.</span>';uValor()});
-  $('uAna').onclick=()=>{navigator.clipboard?.writeText($('uI1').value.replace(/\D/g,'')).catch(()=>{});window.open('https://www.consultaserialaparelho.com.br/public-web/homeSiga','_blank','noopener')};
-  $('abaF').addEventListener('click',e=>{const b=e.target.closest('[data-u] button');if(!b)return;const g=b.parentNode;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));AV[g.dataset.u]=b.dataset.v;uValor()});
-  $('abaF').addEventListener('input',e=>{if(['uBat','uCic'].includes(e.target.id))uValor()});
-  $('abaF').addEventListener('change',e=>{const i=e.target.dataset?.f;if(i===undefined||!e.target.files[0])return;AV['f'+i]=e.target.files[0];const l=e.target.closest('label'),a=l.querySelector('img');if(a){URL.revokeObjectURL(a.src);a.remove()}const im=new Image;im.src=URL.createObjectURL(AV['f'+i]);im.alt='';im.style.cssText='display:block;width:100%;height:120px;object-fit:cover;border-radius:8px;margin-top:6px';l.append(im);uValor()});
-  uPrepara();$('tabF').classList.remove('hide');
-}
+  const B=$('abaF');
+  B.addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let b;
+    if(q('#uAva')&&uPronto(AV.p)){AV.p++;uRender();scrollTo(0,0)}else if(q('#uVol')){AV.p--;uRender()}else if(q('#uNova')){if(confirm('Apagar esta avaliação e começar outra?'))uPrepara()}
+    else if(b=q('[data-cons]')){const x=b.dataset.cons;navigator.clipboard?.writeText(x).catch(()=>{});window.open(UANA,'anatel','popup,width=720,height=760,left='+(screenX+outerWidth-740)+',top='+(screenY+60));AV.vi[x]=1;uRender()}
+    else if(b=q('[data-ana]')){AV.ana[b.dataset.ana]=b.dataset.v;uRender()}else if(b=q('[data-cam]'))uFoto(+b.dataset.cam)});
+  B.addEventListener('change',e=>{const t=e.target;if(t.id==='uMod'){AV.mod=t.value;uSalva();uTrava()}else if(t.dataset.f!==undefined&&t.files[0]){const r=new FileReader;r.onload=()=>{AV.fo[+t.dataset.f]=r.result;uRender()};r.readAsDataURL(t.files[0])}});
+  let g=null;try{g=JSON.parse(sessionStorage.getItem('ib_aval')||'null')}catch(e){}uPrepara(g);$('tabF').classList.remove('hide')}
 function aviso(t){$('banner').classList.remove('hide');$('bannerTxt').textContent=t}
 
 /* ---------- cálculo: novo e usado avaliados separadamente ---------- */
