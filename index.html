@@ -129,6 +129,7 @@ const CONFIG = {
   margemMinima: 15,                          // margem mínima para todos
   margemEspecial: 14.5,                      // margem especial: só Paulo, Renan e William aprovam
   aprovadoresMargem: ['renan','paulo','william'],
+  painel: ['renan','paulo','william'], // quem vê a aba Painel (fase de teste)
   descontoMaxSobre12x: 12,                   // % máximo de desconto, sempre calculado sobre o preço oficial em 12x                          // % de lucro mínimo — vale para o novo e para o usado, cada um sozinho
   custoCaboUsado: 100,                       // cabo IBLACK novo entregue de brinde em todo seminovo vendido
   taxaRevendaUsado: 0,                       // seminovo: parcelado é repassado ao cliente (12x = à vista + 12%)
@@ -151,7 +152,7 @@ let EXEMPLO = [];
   <div class="brand">IBLACK<small>Aprovação de venda e desconto</small></div>
   <div style="display:flex;align-items:center;gap:10px"><span id="quem" style="color:var(--mut);font-size:13px"></span><button class="btn ghost hide" id="btnSair" onclick="sair()">Sair</button></div>
 </header>
-<nav class="tabs"><button id="tabA" class="on" onclick="aba('A')">Venda de novo · troca</button><button id="tabB" onclick="aba('B')">Venda de seminovo</button><button id="tabC" class="hide" onclick="aba('C')">Precificação</button><button id="tabD" class="hide" onclick="aba('D')">Vendas</button></nav>
+<nav class="tabs"><button id="tabA" class="on" onclick="aba('A')">Venda de novo · troca</button><button id="tabB" onclick="aba('B')">Venda de seminovo</button><button id="tabC" class="hide" onclick="aba('C')">Precificação</button><button id="tabD" class="hide" onclick="aba('D')">Vendas</button><button id="tabE" class="hide" onclick="location.href='painel.html'">Painel</button></nav>
 <div class="banner hide" id="banner"><div id="bannerTxt"></div></div>
 
 <main id="abaA">
@@ -424,6 +425,7 @@ async function carregar(){
       sessao=acesso;sessao.usuario=String(cred[0]).trim().toLowerCase();EXEMPLO=dados.novos;USADOS=dados.usados;lista=EXEMPLO.slice();
       $('quem').textContent=acesso.nome;$('btnSair').classList.remove('hide');
       if(acesso.perfil==='diretoria'){diretoria=true;$('dir').classList.remove('hide');$('tabC').classList.remove('hide')}
+      if(CONFIG.painel.includes(sessao.usuario))$('tabE').classList.remove('hide');
       if(acesso.perfil==='estoque'){document.querySelector('.tabs').classList.add('hide');aba('B')}
       if(dados.atualizado)$('foot').textContent='Tabela atualizada em '+dados.atualizado.split('-').reverse().join('/');
       return}
