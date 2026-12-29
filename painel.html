@@ -163,7 +163,7 @@ const DIR=['Renan','William','Paulo'],iso=d=>new Date(d-d.getTimezoneOffset()*6e
 let EQ=[],HIER={},SOBE={},P=[],ROTA=[];
 const chefe=p=>SOBE[p]||HIER[p]||'Paulo';
 function escada(p){const c=[p];while(!DIR.includes(c.at(-1))&&c.length<6)c.push(chefe(c.at(-1)));return c}
-function aplicaOrg(o){EQ=o.pessoas.map(p=>[p.n,p.c,p.s,p.g]);HIER=Object.fromEntries(EQ.map(e=>[e[0],e[2]]));SOBE=o.sobe||{};P=EQ.map(e=>e[0]);ROTA=o.rota.map(x=>[x.t,l=>x.p[l],x.d])}
+function aplicaOrg(o){EQ=o.pessoas.map(p=>[p.n,p.c,p.s,p.g]);HIER=Object.fromEntries(EQ.map(e=>[e[0],e[2]]));SOBE=o.sobe||{};P=EQ.map(e=>e[0]);ROTA=o.rota.map(x=>[x.t,l=>x.p[l],x.d,x.e])}
 const AREAS=['Vendas','Lojas e parcerias','Clientes','Marketing','Estoque e compras','Assistência','Pessoas','Financeiro','Sistemas','Mercado Livre','Expansão','Correções da semana'];
 const MOT=['Falta de tempo','Dependia de outra pessoa','Falta de verba','Falta de gente','Mudou a prioridade','Outro'];
 let I=[],eu='',vis='tab',filtro='';
@@ -177,10 +177,12 @@ const ord={v:0,a:1,g:2,c:3};
 /* rotas: quem resolve primeiro e para quem sobe */
 const DIAS=3;
 /* se o próprio responsável registrou e não conseguiu resolver, já vai para o superior */
-const quemR=(t,l)=>{const p=ROTA[t][1](l);return p===eu?chefe(p)||p:p};
-const dep=p=>escada(p).slice(1).map(x=>`<b>${esc(x)}</b>`).join(', depois ');
+/* um assunto pode ter ordem própria (4º campo); senão, segue o organograma */
+const degR=(t,l)=>{const e=ROTA[t][3];if(e){const i=e.indexOf(eu);return i<0?e:e.slice(Math.min(i+1,e.length-1))}const p=ROTA[t][1](l);return escada(p===eu?chefe(p)||p:p)},quemR=(t,l)=>degR(t,l)[0];
+const degraus=x=>x.esc?.[0]===x.dono?x.esc:escada(x.dono);
+const dep=c=>c.slice(1).map(x=>`<b>${esc(x)}</b>`).join(', depois ');
 /* para quem a tarefa subiu: não concluída ou vencida = superior; vencida há mais de 3 dias = mais um degrau */
-function alvo(x){if(x.del||x.conc==='sim'||!x.dono||DIR.includes(x.dono))return'';const at=x.prazo&&x.prazo<HOJE;if(x.conc!=='nao'&&!at)return'';const e=escada(x.dono);return e[Math.min(at&&x.prazo<maisDias(-3)?2:1,e.length-1)]}
+function alvo(x){if(x.del||x.conc==='sim'||!x.dono||DIR.includes(x.dono))return'';const at=x.prazo&&x.prazo<HOJE;if(x.conc!=='nao'&&!at)return'';const e=degraus(x);return e[Math.min(at&&x.prazo<maisDias(-3)?2:1,e.length-1)]}
 const subiu=x=>alvo(x)===eu;
 /* todo gasto precisa de autorização do Paulo */
 const rs=v=>'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -188,7 +190,7 @@ const pedeAut=x=>!x.del&&x.aut==='pend'&&x.conc!=='sim',gastoT=x=>!x.aut?'':x.au
 const maisDias=n=>iso(new Date(Date.now()+n*864e5));
 let lojaU='Matriz';
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),acha=(L,i)=>L.find(x=>x.id===i);
-function abrirRota(){foco=document.activeElement;const d=()=>{$('rL').innerHTML=ROTA.map(([t],i)=>{const p=quemR(i,lojaU);return`<div class="rt"><h4>${t}</h4><div>Procure: <b>${esc(p)}</b></div>${dep(p)?`<div>Se não resolver: ${dep(p)}</div>`:''}<button type="button" class="lk" data-rp="${i}">Registrar esse problema</button></div>`}).join('')};
+function abrirRota(){foco=document.activeElement;const d=()=>{$('rL').innerHTML=ROTA.map(([t],i)=>{const c=degR(i,lojaU),p=c[0];return`<div class="rt"><h4>${t}</h4><div>Procure: <b>${esc(p)}</b></div>${dep(c)?`<div>Se não resolver: ${dep(c)}</div>`:''}<button type="button" class="lk" data-rp="${i}">Registrar esse problema</button></div>`}).join('')};
  $('f').innerHTML=`<h3>Quem eu procuro?</h3><p>Tente resolver primeiro. Se não der, fale com a pessoa certa.</p><div class="field"><label for="rJ">Em qual loja você está?</label><select id="rJ">${LJ.map(l=>`<option ${l===lojaU?'selected':''}>${l}</option>`).join('')}</select></div><div id="rL"></div><div class="act"><button type="button" class="btn ghost" id="eX">Fechar</button></div>`;
  d();$('ed').classList.remove('hide');$('f').onsubmit=e=>e.preventDefault();$('rJ').onchange=()=>{lojaU=$('rJ').value;d()};$('eX').onclick=fechar;$('rJ').focus();
  $('rL').onclick=e=>{const b=e.target.closest('[data-rp]');if(b)abrirProb(+b.dataset.rp)}}
@@ -200,7 +202,7 @@ function abrirProb(tipo){if($('ed').classList.contains('hide'))foco=document.act
  <div id="pD"></div><div class="err" id="pE" role="alert" style="color:#f87171;font-size:14px"></div>
  <div class="act"><button class="btn" id="pB">Enviar</button><button type="button" class="btn ghost" id="eX">Fechar</button></div>`;
  $('ed').classList.remove('hide');$('eX').onclick=fechar;(tipo==null?$('pT'):$('pO')).focus();
- const vai=()=>{if(!$('pW'))return;const t=$('pT').value;$('pW').innerHTML=t===''?'Escolha o tipo para saber quem recebe.':`Vai para <b>${esc(quemR(+t,$('pL').value))}</b>, com prazo até ${br(maisDias(DIAS))}. ${dep(quemR(+t,$('pL').value))?`Se não resolver, sobe para ${dep(quemR(+t,$('pL').value))}.`:''}`};
+ const vai=()=>{if(!$('pW'))return;const t=$('pT').value;$('pW').innerHTML=t===''?'Escolha o tipo para saber quem recebe.':`Vai para <b>${esc(quemR(+t,$('pL').value))}</b>, com prazo até ${br(maisDias(DIAS))}. ${dep(degR(+t,$('pL').value))?`Se não resolver, sobe para ${dep(degR(+t,$('pL').value))}.`:''}`};
  const dica=()=>{if($('pI')){const t=$('pT').value;$('pI').innerHTML='<b>Antes de enviar, tente isto:</b>'+(t===''?'Escolha o tipo do problema para ver a dica.':ROTA[+t][2])}};
  const prec=()=>`<div class="field"><label for="pP">O que você acha que precisa?</label><input id="pP" required placeholder="Ex.: trocar a fonte"></div><div class="field"><label for="pG">Precisa gastar? Quanto, mais ou menos (R$)</label><input id="pG" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Deixe vazio se não precisa"><div class="hint">Todo gasto precisa da autorização do Paulo. O pedido vai para ele junto.</div></div><div class="vai" id="pW"></div>`;
  const pinta=(id,k,v)=>[...$(id).children].forEach(b=>b.classList.toggle('on',b.dataset[k]===v));
@@ -212,7 +214,7 @@ function abrirProb(tipo){if($('ed').classList.contains('hide'))foco=document.act
  $('f').onsubmit=e=>{e.preventDefault();if(!tent){$('pE').textContent='Responda se você tentou resolver.';return}if(tent==='s'&&!ok){$('pE').textContent='Responda se resolveu.';return}
   const v=i=>$(i)?$(i).value.trim():'',o=v('pO'),q=v('pQ'),pp=v('pP');if(!o||(tent==='s'&&!q)||(ok!=='s'&&!pp)){$('pE').textContent='Preencha todos os campos.';return}
   const l=$('pL').value,res=ok==='s',p=res?eu:quemR(+$('pT').value,l);
-  I.push({id:nid(),area:'Correções da semana',t:o+(l==='Geral'?'':' ('+l+')'),dono:p,prox:pp,prazo:res?HOJE:maisDias(DIAS),dir:false,conf:true,sinal:tent==='s'?'Testou: '+q:'Não testou: '+v('pM'),conc:res?'sim':'',mot:'',det:'',adi:0,autor:eu,prob:true,...(+v('pG')>0?{gasto:+v('pG'),aut:'pend'}:{}),sozinho:res,log:[br(HOJE)+' · '+eu+(res?' · resolveu por conta própria':' · registrou o problema')]});
+  I.push({id:nid(),area:'Correções da semana',t:o+(l==='Geral'?'':' ('+l+')'),dono:p,prox:pp,prazo:res?HOJE:maisDias(DIAS),dir:false,conf:true,sinal:tent==='s'?'Testou: '+q:'Não testou: '+v('pM'),conc:res?'sim':'',mot:'',det:'',adi:0,autor:eu,prob:true,...(+v('pG')>0?{gasto:+v('pG'),aut:'pend'}:{}),sozinho:res,...(!res&&ROTA[+$('pT').value][3]?{esc:degR(+$('pT').value,l)}:{}),log:[br(HOJE)+' · '+eu+(res?' · resolveu por conta própria':' · registrou o problema')]});
   fechar();render();feito(res?'Boa! Problema resolvido e registrado':'Enviado para '+p)}}
 /* anotações da semana: Renan e William escrevem; só eles e o Paulo veem */
 let N=[];
@@ -327,7 +329,7 @@ let agendado=false;
 function sincroniza(){if(agendado||!BX)return;agendado=true;queueMicrotask(()=>{agendado=false;for(const [k,L,col] of [['I',I,'itens'],['N',N,'anotacoes']])for(const x of L){const b=base[k][x.id],m={};
   for(const f of Object.keys(x))if(f!=='id'&&f!=='log'&&!igual(x[f],b?.[f]))m[f]=x[f]??null;
   const nl=(x.log?.length||0)-(b?.log?.length||0),log=nl>0?x.log.slice(0,nl):[];
-  if(k==='I'&&('dono' in m||!b)){m.sup=x.sup=x.dono?escada(x.dono).slice(1):[]}
+  if(k==='I'&&('dono' in m||!b)){m.sup=x.sup=x.dono?degraus(x).slice(1):[]}
   if(!Object.keys(m).length&&!log.length)continue;
   base[k][x.id]=cp(x);
   BX.salva(col,x.id,m,log)}})}
