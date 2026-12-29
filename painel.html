@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>IBLACK · Painel Estratégico</title><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Painel gestão IBLACK</title><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
 <style>
   :root{--bg:#0a0a0b;--card:#141416;--card2:#1b1b1e;--line:#2a2a2e;--txt:#f4f4f5;--mut:#9a9aa2;
         --ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
@@ -145,16 +145,16 @@ body.simples .soD,body.simples #tiles{display:none}.stt{position:fixed;right:14p
 button:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 </style></head><body>
 <header><div class="brand">IBLACK<small>Plataforma de gestão</small></div><div style="display:flex;align-items:center;gap:10px"><span id="eu" style="color:var(--mut);font-size:13px"></span><button class="btn ghost hide" id="bA">Acessos</button><button class="btn ghost hide" id="bS">Sair</button></div></header>
-<nav class="tabs"><button onclick="location.href='./'">Vendas e aprovação</button><button class="on">Painel</button></nav>
+<nav class="tabs"><button onclick="location.href='./'">Vendas e aprovação</button><button class="on">Painel gestão IBLACK</button></nav>
 <div class="banner hide" id="off"><div>Sem internet. O que você mudar será enviado quando a conexão voltar.</div></div>
 <main id="app" class="hide" style="margin-top:10px">
 <section class="full bb"><button class="b1" id="bP">Encontrei um problema</button><button class="b2" id="bQ">Quem eu procuro?</button></section>
-<section class="card full"><div class="pt"><div><h1 id="tit">Painel Estratégico</h1><div class="hint soD">Objetivo: organizar a casa, se estruturar financeiramente e investir em novos produtos para crescer o faturamento.</div></div><button class="btn" id="novo">+ Novo item</button></div><div id="av"></div><div class="tiles" id="tiles" data-d></div></section>
-<section class="card full soD"><div class="pt" style="margin-bottom:12px"><div><h1 style="font-size:18px">Quem responde pelo quê</h1><div class="hint">Organograma de novembro de 2026. Toque numa pessoa para ver só os itens dela.</div></div></div><div id="eq"></div></section>
+<section class="card full"><div class="pt"><div><h1 id="tit">Painel gestão IBLACK</h1><div class="hint soD">Objetivo: organizar a casa, se estruturar financeiramente e investir em novos produtos para crescer o faturamento.</div></div><button class="btn" id="novo">+ Novo item</button></div><div id="av"></div><div class="tiles" id="tiles" data-d></div></section>
+<section class="card full soD"><div class="pt" style="margin-bottom:12px"><div><h1 style="font-size:18px">Quem responde pelo quê</h1><div class="hint">Organograma atualizado em dezembro de 2026. Toque numa pessoa para ver só os itens dela.</div></div></div><div id="eq"></div></section>
 <section class="card full"><div class="bar soD"><div class="seg vis4" id="vis"></div><button class="btn ghost" id="copiar">Copiar pauta</button></div><div class="hint" id="exp" style="margin:10px 0 16px"></div><div id="lista"></div></section>
 </main>
 <div class="stt hide" id="stt" role="status"></div>
-<div class="lock" id="lg"><form id="lf"><h3 id="lT">Painel IBLACK</h3><p id="lP">Carregando…</p><div id="lC"></div><div class="err" id="lE" role="alert"></div></form></div>
+<div class="lock" id="lg"><form id="lf"><h3 id="lT">Painel gestão IBLACK</h3><p id="lP">Carregando…</p><div id="lC"></div><div class="err" id="lE" role="alert"></div></form></div>
 <div class="lock hide" id="ed"><form id="f" role="dialog" aria-modal="true"></form></div>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -225,7 +225,7 @@ function notas(){const R_=AUT.includes(eu),G={};if(!R_){N.forEach(n=>n.visto=tru
  +(Object.keys(G).sort().reverse().map(k=>{const[a,b]=semana(k);return`<div class="grp"><h3>${k===semana(HOJE)[0]?'Esta semana':'Semana'} · ${br(a)} a ${br(b)}<span>${G[k].length} ${G[k].length===1?'anotação':'anotações'}</span></h3>${G[k].map(n=>{const[c,w]=stN(n),x=tarefa(n),ab=!x&&!n.res;return`<div class="nt" data-n="${n.id}"><div class="tx">${esc(n.txt)}</div><div class="in"><span>${esc(n.autor)}</span><span>${esc(n.loja)}</span><span>${br(n.data)}</span><b class="c${c}">${esc(w)}</b>${x?`<span>${x.prazo?'até '+br(x.prazo):'sem prazo'}</span>`:''}${x?`<button class="lk" data-i="${x.id}">Abrir tarefa</button>`:''}${ab&&n.autor===eu?'<button class="lk" data-nx>Excluir</button>':''}</div>
  ${ab&&!R_?`<form class="nd"><div><label for="q${n.id}">Quem resolve</label><select id="q${n.id}" required><option value="">Escolher pessoa</option>${P.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div><div><label for="z${n.id}">Prazo</label><input type="date" id="z${n.id}" min="${HOJE}" required></div><button class="btn">Criar tarefa</button></form><button class="lk" data-nr>Já foi resolvido, não precisa de tarefa</button>`:''}</div>`}).join('')}</div>`}).join('')||'<div class="empty">Nenhuma anotação ainda.</div>')}
 let eqAb=false;
-function topo(){$('tit').textContent=ehDir()?'Painel Estratégico':'Olá, '+eu.split(' ')[0];const L=I.filter(podeVer),n=c=>L.filter(x=>cor(x)[0]===c).length;
+function topo(){$('tit').textContent=ehDir()?'Painel gestão IBLACK':'Olá, '+eu.split(' ')[0];const L=I.filter(podeVer),n=c=>L.filter(x=>cor(x)[0]===c).length;
  $('novo').classList.toggle('hide',!ehDir());
  $('tiles').innerHTML=[['v','tv','Vermelho',n('v')],['a','ta','Amarelo',n('a')],['g','tg','Verde',n('g')],['s','ts','Sem dono',L.filter(x=>!x.dono&&x.conc!=='sim').length]].map(([k,c,t,q])=>`<button class="tile ${c} ${filtro===k?'on':''}" aria-pressed="${filtro===k}" data-f="${k}"><b>${q}</b><span>${t}</span></button>`).join('');
  $('eq').innerHTML=['Diretoria','Supervisão','Equipe'].map(gr=>{const G=EQ.filter(e=>e[3]===gr),h=G.map(([p,t,c])=>{const m=L.filter(x=>x.dono===p&&x.conc!=='sim'),v=m.filter(x=>cor(x)[0]==='v').length;return`<button class="ps ${filtro==='p'+p?'on':''}" aria-pressed="${filtro==='p'+p}" data-p="${esc(p)}"><b>${esc(p)}</b><p>${esc(t)}${c?`<br>Responde a ${esc(c)}`:''}</p><span>${m.length} ${m.length===1?'item':'itens'}${v?` · <i class="cv" style="font-style:normal">${v} em vermelho</i>`:''}</span></button>`}).join('');return gr==='Equipe'?`<details class="egr" id="eqD" ${eqAb?'open':''}><summary>Equipe · ${G.length} pessoas</summary><div class="eg">${h}</div></details>`:`<div class="egr"><h3>${gr}</h3><div class="eg">${h}</div></div>`}).join('');$('eqD').ontoggle=()=>eqAb=$('eqD').open;
@@ -318,7 +318,7 @@ $('lista').addEventListener('change',e=>{const c=e.target.closest('[data-c]');if
  if(f==='dono'&&v==='+'){c.value=x.dono;abrir(x);$('eD').value='+';$('eD').onchange();return}
  if(f==='t'&&!v){c.value=x.t;alt(c);toast('O item precisa de um nome');return}grava(x,f,v,tr)});$('novo').onclick=()=>abrir();
 $('ed').onclick=e=>{if(e.target===$('ed'))fechar()};document.addEventListener('keydown',e=>{if(e.key==='Escape')fechar()});
-$('copiar').onclick=async()=>{const G={};I.filter(x=>podeVer(x)&&'va'.includes(cor(x)[0])).forEach(x=>(G[x.dono||'Sem dono']??=[]).push(x));const t='*Painel IBLACK · '+br(HOJE)+'*\n'+Object.keys(G).map(k=>'\n*'+k+'*\n'+G[k].map(x=>(cor(x)[0]==='v'?'🔴 ':'🟡 ')+x.t+(x.prazo?' (até '+br(x.prazo)+')':'')+(x.conc==='nao'?' · não concluiu: '+x.mot:'')+(x.prox?': '+x.prox:'')).join('\n')).join('\n');
+$('copiar').onclick=async()=>{const G={};I.filter(x=>podeVer(x)&&'va'.includes(cor(x)[0])).forEach(x=>(G[x.dono||'Sem dono']??=[]).push(x));const t='*Painel gestão IBLACK · '+br(HOJE)+'*\n'+Object.keys(G).map(k=>'\n*'+k+'*\n'+G[k].map(x=>(cor(x)[0]==='v'?'🔴 ':'🟡 ')+x.t+(x.prazo?' (até '+br(x.prazo)+')':'')+(x.conc==='nao'?' · não concluiu: '+x.mot:'')+(x.prox?': '+x.prox:'')).join('\n')).join('\n');
  let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}$('copiar').textContent=ok?'Copiada ✓':'Não copiou';setTimeout(()=>$('copiar').textContent='Copiar pauta',1800)};
 /* ---------- sincronização com o banco ---------- */
 let BX=null,sujo=false,base={I:{},N:{}};
@@ -343,8 +343,8 @@ setInterval(()=>{if(iso(new Date())!==HOJE&&$('ed').classList.contains('hide')&&
 const ERR={login:'Usuário ou senha incorretos. São os mesmos de Vendas.',semacesso:'Sua senha está certa, mas o painel ainda não foi liberado para você. Fale com o Paulo.',denovo:'Demorou um pouco demais. Toque em Entrar de novo.',vendas:'Não consegui conferir sua senha agora. Tente de novo em instantes.',muitas:'Muitas tentativas. Espere 15 minutos.',rede:'Sem conexão. Confira a internet e tente de novo.',ocupado:'O painel está ocupado. Tente de novo em instantes.'};
 function tela(modo,msg=''){$('lg').classList.remove('hide');$('app').classList.add('hide');const v=(t,p,h)=>{$('lT').textContent=t;$('lP').textContent=p;$('lC').innerHTML=h;$('lE').textContent=''};
  const us='<input id="lU" autocomplete="username" autocapitalize="none" placeholder="Usuário" aria-label="Usuário" required style="margin-bottom:8px">';
- if(modo==='abrindo')v('Painel IBLACK','Abrindo…','');
- if(modo==='entrar')v('Painel IBLACK',msg||'Use o mesmo usuário e a mesma senha de Vendas.',us+'<input type="password" id="lS" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required><button class="btn" style="width:100%;margin-top:12px">Entrar</button>');
+ if(modo==='abrindo')v('Painel gestão IBLACK','Abrindo…','');
+ if(modo==='entrar')v('Painel gestão IBLACK',msg||'Use o mesmo usuário e a mesma senha de Vendas.',us+'<input type="password" id="lS" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required><button class="btn" style="width:100%;margin-top:12px">Entrar</button>');
  if(modo==='falhou')v('Não consegui abrir',msg,'<button type="button" class="btn" id="lV" style="width:100%">Tentar de novo</button>');
  $('lf').dataset.m=modo;if($('lV'))$('lV').onclick=()=>location.reload()}
 $('lf').onsubmit=async e=>{e.preventDefault();const b=$('lf').querySelector('.btn');if(!$('lU'))return;const t=b.textContent;b.disabled=true;b.textContent='Aguarde…';$('lE').textContent='';
