@@ -17,6 +17,7 @@ const A='#0b95d3',O='#ff8a1f',tx=(t,y,s=15,f='#0b5f88')=>`<text x="100" y="${y}"
  carga:`<path d="M108 150l-34 62h24l-6 44 36-64h-24z" fill="#fff"/>`,
  bateria:`<rect x="60" y="180" width="72" height="38" rx="8" fill="none" stroke="#fff" stroke-width="6"/><rect x="68" y="188" width="46" height="22" rx="3" fill="#fff"/><rect x="135" y="192" width="6" height="14" rx="3" fill="#fff"/>${tx('87%',262,26,'#fff')}`,
  pecas:`${tx('Sobre',105,14)}${lin(120)}${lin(158)}${lin(196,'Peças e Serviço',1)}${lin(234)}`,
+ sobre:`${tx('Sobre',105,14)}${lin(120)}${lin(158,'Nome do Modelo',1)}${lin(196)}${lin(234)}${tx('Ajustes › Geral',300,13)}`,
  agua:`<path d="M100 140q40 50 40 76a40 40 0 0 1-80 0q0-26 40-76z" fill="#fff"/>${tx('Gaveta do chip',300,13)}${pul(186,240)}`,
  foto:`<path d="M60 170h18l8-12h28l8 12h18v64H60z" fill="#fff"/><circle cx="100" cy="202" r="17" fill="${A}"/>`,
  ok:`<circle cx="100" cy="205" r="42" fill="#22c55e"/><path d="M80 206l14 14 28-30" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`,
