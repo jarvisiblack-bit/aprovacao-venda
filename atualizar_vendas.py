@@ -71,15 +71,21 @@ def ler_planilha(raw):
                 v=ws.cell(hr+2+i,col+2).value
                 if isinstance(v,(int,float)) and v: metas.append([fix(nome),loja,t,round(float(v),2)])
     if not metas: sys.exit('ERRO: não achei as metas na aba Base — formato mudou? Nada foi alterado.')
+    casa={m[0]:m[1] for m in metas}   # loja de cada vendedor (aba Base)
     vendas=[]
     for r in rows:
-        if not(r[0] and r[7]) or str(r[1]).strip().lower()!=mes: continue
+        if not(r[0] and r[7]): continue
+        # o arquivo é do mês: linhas com outro mês (estorno, lançamento atrasado) também contam, igual ao Resumo da planilha
+        if str(r[1]).strip().lower()!=mes: print('AVISO linha com outro mês, contada no mês do arquivo:',r[:8])
         if r[4] not in TIPO: print('AVISO tipo desconhecido, ignorado:',r); continue
         vl=valor(r[7])
         try: dia=int(float(str(r[0]).strip()))
         except ValueError: dia=None
         if vl is None or dia is None: print('AVISO linha ignorada (valor ou dia ilegível):',r); continue
-        loja=str(r[3]).strip(); vendas.append([f"{dia:02d}",LOJA.get(loja.lower(),loja),TIPO[r[4]],fix(r[5]),round(vl,2),num_ped(r[6])])
+        loja=LOJA.get(str(r[3]).strip().lower(),str(r[3]).strip()); nome=fix(r[5])
+        # igual à planilha: a venda conta na loja do vendedor; quem tem loja no nome, ex. 'Pedro Henrique (catuai)', fica na unidade lançada
+        if nome in casa and not re.search(r'\([^)]*\)\s*$',str(r[5]).strip()): loja=casa[nome]
+        vendas.append([f"{dia:02d}",loja,TIPO[r[4]],nome,round(vl,2),num_ped(r[6])])
     desc={v[3] for v in vendas}-{m[0] for m in metas}
     if desc: print('AVISO vendedores sem meta:',desc)
     return ym,{'metas':metas,'vendas':vendas}
