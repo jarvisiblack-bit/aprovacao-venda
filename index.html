@@ -463,14 +463,14 @@ function sair(){try{const s=JSON.parse(localStorage.getItem('ib_painel')||'null'
 
 /* ---------- avaliação de iPhone usado (em teste): um passo por vez, sem pular, tudo aqui dentro ---------- */
 const UT=['IMEI','Tela','Toque','Som e microfone','Câmeras','Sensores','Botão lateral e Face ID','Vibração','Carregamento','Bateria','Peças trocadas','Umidade'],UD=['imei','tela','toque','som','cam','mov','lado','vibra','carga','bateria','pecas','agua'],UP=['Modelo','Testes','Fotos e estado','Valor','Recibo'];
-/* todos os iPhones a partir do 11 (nome: capacidades). O preço vem da tabela de compra; o que não estiver nela pode ser testado, mas o valor fica com o responsável */
-const UMO=`iPhone 18 Pro Max:256,512,1T,2T|iPhone 18 Pro:256,512,1T,2T|iPhone Duo:256,512,1T,2T|iPhone 17 Pro Max:256,512,1T,2T|iPhone 17 Pro:256,512,1T|iPhone Air:256,512,1T|iPhone 17:256,512|iPhone 17e:256,512|iPhone 16 Pro Max:256,512,1T|iPhone 16 Pro:128,256,512,1T|iPhone 16 Plus:128,256,512|iPhone 16:128,256,512|iPhone 16e:128,256,512|iPhone 15 Pro Max:256,512,1T|iPhone 15 Pro:128,256,512,1T|iPhone 15 Plus:128,256,512|iPhone 15:128,256,512|iPhone 14 Pro Max:128,256,512,1T|iPhone 14 Pro:128,256,512,1T|iPhone 14 Plus:128,256,512|iPhone 14:128,256,512|iPhone 13 Pro Max:128,256,512,1T|iPhone 13 Pro:128,256,512,1T|iPhone 13:128,256,512|iPhone 13 mini:128,256,512|iPhone SE (3ª geração):64,128,256|iPhone 12 Pro Max:128,256,512|iPhone 12 Pro:128,256,512|iPhone 12:64,128,256|iPhone 12 mini:64,128,256|iPhone SE (2ª geração):64,128,256|iPhone 11 Pro Max:64,256,512|iPhone 11 Pro:64,256,512|iPhone 11:64,128,256`.split('|').map(x=>{const[n,c]=x.split(':');return[n,c.split(',').map(v=>v.endsWith('T')?v[0]+'TB':v+'GB')]});
+/* iPhones a partir do 11; 13 mini e SE a loja não pega na troca (nome: capacidades). O preço vem da tabela de compra; o que não estiver nela pode ser testado, mas o valor fica com o responsável */
+const UMO=`iPhone 18 Pro Max:256,512,1T,2T|iPhone 18 Pro:256,512,1T,2T|iPhone Duo:256,512,1T,2T|iPhone 17 Pro Max:256,512,1T,2T|iPhone 17 Pro:256,512,1T|iPhone Air:256,512,1T|iPhone 17:256,512|iPhone 17e:256,512|iPhone 16 Pro Max:256,512,1T|iPhone 16 Pro:128,256,512,1T|iPhone 16 Plus:128,256,512|iPhone 16:128,256,512|iPhone 16e:128,256,512|iPhone 15 Pro Max:256,512,1T|iPhone 15 Pro:128,256,512,1T|iPhone 15 Plus:128,256,512|iPhone 15:128,256,512|iPhone 14 Pro Max:128,256,512,1T|iPhone 14 Pro:128,256,512,1T|iPhone 14 Plus:128,256,512|iPhone 14:128,256,512|iPhone 13 Pro Max:128,256,512,1T|iPhone 13 Pro:128,256,512,1T|iPhone 13:128,256,512|iPhone 12 Pro Max:128,256,512|iPhone 12 Pro:128,256,512|iPhone 12:64,128,256|iPhone 12 mini:64,128,256|iPhone 11 Pro Max:64,256,512|iPhone 11 Pro:64,256,512|iPhone 11:64,128,256`.split('|').map(x=>{const[n,c]=x.split(':');return[n,c.split(',').map(v=>v.endsWith('T')?v[0]+'TB':v+'GB')]});
 let AV={},uTim=null,uCam=null;
 /* preço das peças: vem do servidor, só com login; nunca escrever aqui, este arquivo é público */
 let UPC=null,uPt=0;
-const UQ=[['tela','Tela ou vidro da frente','Tela'],['tras','Vidro traseiro','Vidro traseiro'],['cam','Câmera traseira e lentes','Câmera traseira'],['carc','Carcaça (vidro traseiro e laterais)','Carcaça']],
+const UQ=[['tela','Tela ou vidro da frente','Tela'],['tras','Vidro traseiro','Vidro traseiro'],['cam','Câmera traseira e lentes','Câmera traseira'],['carc','Carcaça (vidro traseiro e laterais)','Carcaça'],['ext','Tela externa','Tela externa']],
   /* até o 13 Pro Max, no 14 Pro e no 14 Pro Max se troca a carcaça; no 14, no 14 Plus e do 15 em diante, só o vidro traseiro */
-  uItens=()=>UQ.filter(([k])=>k!==(/^iPhone (11|12|13|14 Pro|SE)/.test(AV.mod)?'tras':'carc')),UDESC=.5;
+  uDuo=()=>AV.mod==='iPhone Duo',uItens=()=>UQ.filter(([k])=>k!==(/^iPhone (11|12|13|14 Pro)/.test(AV.mod)?'tras':'carc')&&(k!=='ext'||uDuo())).map(q=>q[0]==='tela'&&uDuo()?['tela','Tela interna (a grande)','Tela interna']:q),UDESC=.5;
 const uAm=()=>USADOS.some(u=>u.m.startsWith(AV.mod+' (Americano')),uCaps=()=>UMO.find(x=>x[0]===AV.mod)?.[1]||[];
 /* linha da tabela para o aparelho; no modelo com preço por bateria, a própria bateria testada escolhe a linha */
 function uLinha(bat){const L=USADOS.filter(u=>u.c===AV.cap&&(u.m===AV.mod||u.m.startsWith(AV.mod+' (')));
@@ -484,9 +484,9 @@ function uCalc(){
   const bt=+AV.r[9]?.v||0,u=uLinha(bt),P=UPC?.[AV.mod]||[0,0,0,0],nome=`${AV.mod} ${AV.cap}${AV.ver==='am'?' americano':''}`,resp=(l,t)=>({st:'na',b:'Chamar o responsável',l,t});
   const na=AV.r.map((r,i)=>[UT[i],r]).filter(([,r])=>r.st==='na').map(([t,r])=>t+': '+r.tx);if(na.length)return resp('Um teste não foi concluído.',na);
   const Q=new Set(uItens().filter(([k])=>AV.es[k]==='no').map(([k])=>k)),out=[];
-  AV.r.forEach((r,i)=>{if(r.st!=='no')return;if(i===1||i===2){Q.add('tela');return}
+  AV.r.forEach((r,i)=>{if(r.st!=='no')return;if(i===1||i===2){if(!uDuo())Q.add('tela');else if(!Q.has('tela')&&!Q.has('ext'))out.push(UT[i]+': marque qual das duas telas está com defeito');return}
     if(i===4){const L=r.tx.replace(/^Com defeito: /,'').split(', '),fr=L.filter(x=>/front/i.test(x));if(fr.length)out.push('Câmera frontal com defeito');if(fr.length<L.length)Q.add('cam');return}out.push(UT[i]+': '+r.tx)});
-  const D=UQ.map(([k,,n],i)=>[k,n,P[i]]).filter(([k])=>Q.has(k));
+  const D=UQ.map(([k,,n],i)=>[k,k==='tela'&&uDuo()?'Tela interna':n,P[i]]).filter(([k])=>Q.has(k));
   if(D.length&&!UPC)return resp('Os preços das peças ainda não carregaram.',['Espere alguns segundos. Se não aparecer, confira a internet ou saia e entre de novo.']);
   const sp=D.filter(d=>!d[2]);
   if(sp.length)out.push(...sp.map(d=>`${d[1]}: ainda sem preço da peça para este modelo`));
