@@ -706,15 +706,17 @@ function vBase(ym){
 }
 function vCalc(B,ent,filtro){
   const ym=B.ym,H=B.H,dias=diasVenda(ent.loja,ym),dt=dias.length,dv=dias.filter(d=>d<H).length,rest=dias.filter(d=>d>=H).length;
-  const vsA=B.V.filter(filtro), vend={P:0,C:0,A:0}; vsA.forEach(x=>vend[x.t]+=x.x); const vs=vsA.filter(x=>x.t!=='A');
+  const vsA=B.V.filter(filtro), vend={P:0,C:0,A:0}; vsA.forEach(x=>vend[x.t]+=x.x); const vs=ent.comA?vsA:vsA.filter(x=>x.t!=='A');   // comA: assistência entra (só no grupo geral)
   const soma=f=>vs.filter(f).reduce((a,x)=>a+x.x,0), ateT={P:soma(x=>x.t==='P'&&x.d<H),C:soma(x=>x.t==='C'&&x.d<H)};
-  const metaT=ent.meta.P+ent.meta.C, vendT=vend.P+vend.C, vendAte=soma(x=>x.d<H), hoje=soma(x=>x.d===H);
+  const metaT=ent.meta.P+ent.meta.C,   // meta só de vendas; a assistência soma no resultado do grupo
+   vendT=vend.P+vend.C+(ent.comA?vend.A:0), vendAte=soma(x=>x.d<H), hoje=soma(x=>x.d===H);
   const dS=Math.min(H,B.nd), dow=(new Date(+ym.slice(0,4),+ym.slice(5)-1,dS).getDay()+6)%7, ini=dS-dow, fim=ini+6;
   const wk=dias.filter(d=>d>=ini&&d<=fim).length, vendSem=soma(x=>x.d>=ini&&x.d<=fim), metaSem=dt?metaT/dt*wk:0;
-  const proj=B.fechado?vendT:(dv?vendAte/dv*dt:0), falta=Math.max(metaT-vendT,0), metaHoje=rest?Math.max(metaT-vendAte,0)/rest:0, metaDia=metaHoje, ritmo=dt?dv/dt:1;
+  // projeção: vendido até agora + ritmo médio nos dias que faltam (nunca abaixo do vendido)
+  const depois=dias.filter(d=>d>H).length, proj=B.fechado?vendT:vendT+(dv?vendAte/dv:0)*depois, falta=Math.max(metaT-vendT,0), metaHoje=rest?Math.max(metaT-vendAte,0)/rest:0, metaDia=metaHoje, ritmo=dt?dv/dt:1;
   let ant=null; const pm=mesAnt(ym);
-  if(VENDAS.meses[pm]){const P=VENDAS.meses[pm].vendas.map(([d,l,t,v,x,n])=>({d:+d,l,t,v,x,n}));const f2=ent===B.lojas[ent.nome]?(x=>x.l===ent.nome):(x=>x.v===ent.nome);
-    const a=P.filter(f2).filter(x=>x.t!=='A');ant={ate:a.filter(x=>x.d<H).reduce((s,x)=>s+x.x,0),dia:a.filter(x=>x.d===H).reduce((s,x)=>s+x.x,0),tot:a.reduce((s,x)=>s+x.x,0),nd:new Date(+pm.slice(0,4),+pm.slice(5),0).getDate()}}
+  if(VENDAS.meses[pm]){const P=VENDAS.meses[pm].vendas.map(([d,l,t,v,x,n])=>({d:+d,l,t,v,x,n}));const f2=ent.loja===ent.nome?(x=>x.l===ent.nome):(x=>x.v===ent.nome);
+    const a=P.filter(f2).filter(x=>ent.comA||x.t!=='A');ant={ate:a.filter(x=>x.d<H).reduce((s,x)=>s+x.x,0),dia:a.filter(x=>x.d===H).reduce((s,x)=>s+x.x,0),tot:a.reduce((s,x)=>s+x.x,0),nd:new Date(+pm.slice(0,4),+pm.slice(5),0).getDate()}}
   const cli=new Set(vs.filter(x=>x.t!=='A').map(x=>x.d+'|'+(x.n||Math.random()))).size, vPC=vend.P+vend.C, ticket=cli?vPC/cli:0;
   const lP=vs.filter(x=>x.t==='P'), lC=vs.filter(x=>x.t==='C'), tP=lP.length?vend.P/lP.length:0, tC=lC.length?vend.C/lC.length:0;
   const cum=[];let ac=0;for(let d=1;d<=dS;d++){ac+=vs.filter(x=>x.d===d).reduce((a,x)=>a+x.x,0);cum.push(ac)}
@@ -839,14 +841,15 @@ function vRender(){
   // lojas
   const lojaV=ehVend?(B.pessoas[vAcesso.vend]||{}).loja:null;
   $('vLojasBox').classList.toggle('hide',ehVend);
-  const GL=['Matriz','Akash','Catuaí'].map(l=>vCalc(B,B.lojas[l],x=>x.l===l)), gM=GL.reduce((s,c)=>s+c.metaT,0), gV=GL.reduce((s,c)=>s+c.vendT,0), gP=GL.reduce((s,c)=>s+c.proj,0), gR=gM?GL.reduce((s,c)=>s+c.ritmo*c.metaT,0)/gM:0, gA=GL.reduce((s,c)=>s+(c.ant?c.ant.ate:0),0), gVA=GL.reduce((s,c)=>s+c.vendAte,0), gq=gM?gV/gM:0;
+  const GL=['Matriz','Akash','Catuaí'].map(l=>vCalc(B,{...B.lojas[l],comA:true},x=>x.l===l)),   // grupo geral soma a assistência técnica
+        AT=['Matriz','Akash','Catuaí'].map(l=>({l,m:B.lojas[l].meta.A,v:B.V.filter(x=>x.l===l&&x.t==='A').reduce((a,x)=>a+x.x,0)})).filter(a=>a.m||a.v), atM=AT.reduce((s,a)=>s+a.m,0), atV=AT.reduce((s,a)=>s+a.v,0), gM=GL.reduce((s,c)=>s+c.metaT,0), gV=GL.reduce((s,c)=>s+c.vendT,0), gP=GL.reduce((s,c)=>s+c.proj,0), gR=gM?GL.reduce((s,c)=>s+c.ritmo*c.metaT,0)/gM:0, gA=GL.reduce((s,c)=>s+(c.ant?c.ant.ate:0),0), gVA=GL.reduce((s,c)=>s+c.vendAte,0), gq=gM?gV/gM:0;
   // visual colorido (mesmo estilo dos quadrados do vendedor)
   const GRD=(q,rt,zero)=>zero?'linear-gradient(135deg,#2563eb,#1d4ed8)':cor(q,rt)==='var(--ok)'?'linear-gradient(135deg,#16a34a,#15803d)':cor(q,rt)==='var(--warn)'?'linear-gradient(135deg,#d97706,#b45309)':'linear-gradient(135deg,#dc2626,#b91c1c)';
   const bW=(q,rt)=>`<div style="position:relative;height:10px;background:rgba(255,255,255,.28);border-radius:99px;margin:10px 0 4px"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(q,1)*100}%;background:#fff;border-radius:99px"></i><em style="position:absolute;top:-4px;bottom:-4px;left:${Math.min(rt,1)*100}%;width:2px;background:#111;opacity:.55" title="onde deveria estar hoje"></em></div>`;
   const mini=(t,v,s)=>`<div style="background:rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;min-width:0"><div style="font-size:12px;opacity:.9">${t}</div><div style="font-size:clamp(16px,4.4vw,22px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div>${s?`<div style="font-size:12px;opacity:.85">${s}</div>`:''}</div>`;
-  const zG=!B.fechado&&gV===0, gFr=B.fechado?(gq>=1?'Mês batido! 🏆':'Mês encerrado'):zG?'Mês começando — bora abrir o placar! 🚀':cor(gq,gR)==='var(--ok)'?'No ritmo da meta 💪':cor(gq,gR)==='var(--warn)'?'Quase no ritmo — dá pra virar ⚡':'Abaixo do ritmo — precisa acelerar 🔥';
+  const zG=!B.fechado&&gV===0, gFr=B.fechado?(gq>=1?'Mês batido! 🏆':'Mês encerrado'):zG?'Mês começando — bora abrir o placar! 🚀':gq>=1?'Meta batida! 🏆':cor(gq,gR)==='var(--ok)'?'No ritmo da meta 💪':cor(gq,gR)==='var(--warn)'?'Quase no ritmo — dá pra virar ⚡':'Abaixo do ritmo — precisa acelerar 🔥';
   const grupo=`<div style="grid-column:1/-1;background:${GRD(gq,gR,zG)};border-radius:22px;padding:18px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25)">
-     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-size:30px;line-height:1">🏢</div><div style="font-size:15px;font-weight:800;margin-top:6px">Grupo IBLACK · 3 lojas</div><div style="font-size:13px;opacity:.92">${gFr}</div></div><div style="font-size:clamp(30px,9vw,44px);font-weight:900;line-height:1">${pct(gq*100)}</div></div>
+     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-size:30px;line-height:1">🏢</div><div style="font-size:15px;font-weight:800;margin-top:6px">Grupo IBLACK · 3 lojas + assistência</div><div style="font-size:13px;opacity:.92">${gFr}</div></div><div style="font-size:clamp(30px,9vw,44px);font-weight:900;line-height:1">${pct(gq*100)}</div></div>
      ${bW(gq,gR)}<div style="font-size:12.5px;opacity:.92">ideal hoje ${pct(gR*100)}${GL.some(c=>c.ant)?` · mês passado até o dia ${B.H-1}: ${r0(gA)} (${gA?((gVA/gA-1)>=0?'+':'')+pct((gVA/gA-1)*100):'—'})`:''}</div>
      <div class="gmini" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px">${mini('💰 Vendido',r0(gV))}${mini('🎯 Meta',r0(gM))}${mini(B.fechado?'⏳ Faltou':'⏳ Falta',r0(Math.max(gM-gV,0)))}${mini(B.fechado?'🏁 Fechou em':'📈 Projeção',r0(gP),`${gM?pct(gP/gM*100):'—'} da meta`)}</div></div>`;
   const icL={Matriz:'🏬',Akash:'🛍️','Catuaí':'🏪'};
@@ -857,8 +860,13 @@ function vRender(){
      <div style="font-size:clamp(18px,5vw,22px);font-weight:900;margin-top:4px">${r0(c.vendT)} <span style="font-size:13px;font-weight:600;opacity:.88">de ${r0(c.metaT)}</span></div>
      <div style="font-size:13px;opacity:.95;margin-top:2px">${!c.falta?'Meta batida! 🎉':B.fechado||!c.rest?`Faltaram <b>${r0(c.falta)}</b>`:`Faltam <b>${r0(c.falta)}</b> · ${r0(c.metaDia)}/dia ${c.rest===1?'no último dia':'nos '+c.rest+' dias'}`}</div>
      ${B.fechado?'':`<div style="font-size:12.5px;opacity:.9;margin-top:2px">Projeção ${r0(c.proj)}</div>`}
-     <div style="margin-top:10px;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.6">${['P','C','A'].filter(t=>L.meta[t]||c.vend[t]).map(t=>`${t==='P'?'🎧':t==='C'?'📱':'🔧'} ${TIPO[t]}: <b>${r0(c.vend[t])}</b>${L.meta[t]?' / '+r0(L.meta[t])+' ('+pct(c.vend[t]/L.meta[t]*100)+')':''}`).join('<br>')}</div>
-     ${c.ant?`<div style="margin-top:8px;font-size:12px;opacity:.88">Mês passado até o dia ${B.H-1}: ${r0(c.ant.ate)} (${c.ant.ate?((c.vendAte/c.ant.ate-1)*100>=0?'+':'')+pct((c.vendAte/c.ant.ate-1)*100):'—'})</div>`:''}</div>`}).join('');
+     <div style="margin-top:10px;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.6">${['P','C'].filter(t=>L.meta[t]||c.vend[t]).map(t=>`${t==='P'?'🎧':t==='C'?'📱':'🔧'} ${TIPO[t]}: <b>${r0(c.vend[t])}</b>${L.meta[t]?' / '+r0(L.meta[t])+' ('+pct(c.vend[t]/L.meta[t]*100)+')':''}`).join('<br>')}</div>
+     ${c.ant?`<div style="margin-top:8px;font-size:12px;opacity:.88">Mês passado até o dia ${B.H-1}: ${r0(c.ant.ate)} (${c.ant.ate?((c.vendAte/c.ant.ate-1)*100>=0?'+':'')+pct((c.vendAte/c.ant.ate-1)*100):'—'})</div>`:''}</div>`}).join('')+(AT.length?(()=>{const q=atM?atV/atM:0;
+    return `<div style="background:linear-gradient(135deg,#475569,#334155);border-radius:22px;padding:16px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;flex-direction:column">
+     <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:28px;line-height:1">🔧</div><div style="font-size:16px;font-weight:800;margin-top:6px">Assistência Técnica</div><div style="font-size:12.5px;opacity:.85">soma no resultado do Grupo IBLACK</div></div>${atM?`<div style="font-size:clamp(26px,7.5vw,34px);font-weight:900;line-height:1">${pct(q*100)}</div>`:''}</div>
+     ${atM?bW(q,GL[0].ritmo):''}
+     <div style="font-size:clamp(18px,5vw,22px);font-weight:900;margin-top:4px">${r0(atV)}${atM?` <span style="font-size:13px;font-weight:600;opacity:.88">de ${r0(atM)}</span>`:''}</div>
+     <div style="margin-top:10px;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.6">${AT.map(a=>`${icL[a.l]||'🏬'} ${a.l}: <b>${r0(a.v)}</b>${a.m?' / '+r0(a.m)+' ('+pct(a.v/a.m*100)+')':''}`).join('<br>')}</div></div>`})():'');
   // pódio e ranking
   const minhaLoja=ehVend?(B.pessoas[vAcesso.vend]||{}).loja:null, rankV=ehVend?rank.filter(p=>p.loja===minhaLoja):rank;
   const pSec=$('vPodio').closest('section');pSec.querySelector('h2').textContent=ehVend?`Meta da loja ${minhaLoja||''}`:'Pódio do mês';pSec.querySelector('.hint').classList.toggle('hide',ehVend);$('vPodio').className=ehVend?'':'podio';
